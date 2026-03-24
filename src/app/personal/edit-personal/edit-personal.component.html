@@ -1,0 +1,118 @@
+<div class="container mt-4">
+  <div class="row justify-content-left">
+    <div class="col-md-6 col-lg-6">
+
+
+  <h3>Editar Personal</h3>
+  <div [hidden]="submitted" style="width: 400px;"></div>
+  <!-- Mostrar loading -->
+  <div *ngIf="loading" class="alert alert-info">
+    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+    Cargando datos...
+  </div>
+  
+  <!-- Formulario -->
+  <div *ngIf="!loading && personal.id > 0">
+    <form #personalForm="ngForm" (ngSubmit)="onSubmit()">
+      
+      <!-- Campo DNI -->
+      <div class="form-group">
+        <label for="dni">DNI</label>
+        <input type="text" class="form-control" id="dni" 
+               required [(ngModel)]="personal.dni" name="dni">
+      </div>
+
+      <!-- Campo NSA -->
+      <div class="form-group">
+        <label for="nsa">NSA</label>
+        <input type="text" class="form-control" id="nsa" 
+               required [(ngModel)]="personal.nsa" name="nsa">
+      </div>
+
+      <!-- Campo Nombres -->
+      <div class="form-group ">
+        <label for="nombre">Nombres</label>
+        <input type="text" class="form-control" id="nombre" 
+               required [(ngModel)]="personal.nombre" name="nombre">
+      </div>
+
+      <!-- Campo Apellidos -->
+      <div class="form-group">
+        <label for="apellido">Apellidos</label>
+        <input type="text" class="form-control" id="apellido" 
+               required [(ngModel)]="personal.apellido" name="apellido">
+      </div>
+
+      <!-- Campo Email -->
+      <div class="form-group ">
+        <label for="email">Email</label>
+        <input type="email" class="form-control" id="email" 
+               required [(ngModel)]="personal.email" name="email">
+      </div>
+
+      <!-- Campo Workshop -->
+      <div class="form-group ">
+        <label for="workshop">Workshop</label>
+        <input type="text" class="form-control" id="workshop" 
+               required [(ngModel)]="personal.workshop" name="workshop">
+      </div>
+
+      <!-- Campo Fecha Nacimiento -->
+      <div class="form-group ">
+        <label for="fecha_nacimiento">Fecha Nacimiento</label>
+        <input type="date" class="form-control" id="fecha_nacimiento" 
+               required [(ngModel)]="personal.fecha_nacimiento" name="fecha_nacimiento">
+      </div>
+
+      <!-- Campo Teléfono -->
+      <div class="form-group ">
+        <label for="telefono">Teléfono</label>
+        <input type="text" class="form-control" id="telefono" 
+               required [(ngModel)]="personal.telefono" name="telefono">
+      </div>
+
+      <!-- Campo Fecha Ingreso -->
+      <div class="form-group ">
+        <label for="fecha_ingreso">Fecha Ingreso</label>
+        <input type="date" class="form-control" id="fecha_ingreso" 
+               required [(ngModel)]="personal.fecha_ingreso" name="fecha_ingreso">
+      </div>
+
+      <!-- Campo Estado -->
+      <div class="form-group ">
+        <label for="estado">Estado</label>
+        <select class="form-control" id="estado" 
+                required [(ngModel)]="personal.estado" name="estado">
+          <option value="ACTIVO">ACTIVO</option>
+          <option value="INACTIVO">INACTIVO</option>
+        </select>
+      </div>
+
+      <!-- Botones -->
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="loading">
+          <span *ngIf="!loading">Actualizar</span>
+          <span *ngIf="loading">
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            Actualizando...
+          </span>
+        </button>
+        <button type="button" class="btn btn-secondary" 
+                routerLink="/personal" [disabled]="loading">
+          Cancelar
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Mensaje si no se encontró el registro -->
+  <div *ngIf="!loading && personal.id === 0" class="alert alert-warning">
+    No se encontró el registro solicitado.
+    <a routerLink="/personal" class="btn btn-sm btn-outline-warning ms-2">
+      Volver a la lista
+    </a>
+  </div>
+  </div>
+
+  

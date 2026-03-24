@@ -1,0 +1,318 @@
+<h3><i class="bi bi-clock"></i>  Registro de Horas Hombre</h3>
+<div [hidden]="submitted" style="width: 800px;">
+    <form #horashombreForm="ngForm" (ngSubmit)="onSubmit()">
+
+        
+ <!-- Fila 1: Work Order y Descripción en horizontal -->
+        <div class="form-group">
+    <label for="workOrderDigits">Work Order</label>
+    <div class="d-flex align-items-center">
+        <!-- Prefijo fijo con estilo de cuadro -->
+        <span class="bg-light border rounded px-3 py-2">{{ workOrderPrefix }}</span>
+    
+    <!-- Campo de 4 dígitos con ancho fijo -->
+    <input type="text"
+           class="form-control text-center mx-1"
+           style="width: 90px;"
+           id="workOrderDigits"
+           name="workOrderDigits"
+           [(ngModel)]="workOrderDigits"
+           maxlength="4"
+           pattern="\d{4}"
+           placeholder="0000"
+           required
+           title="Ingrese 4 dígitos numéricos">
+    
+    <!-- Sufijo fijo -->
+    <span class="bg-light border rounded px-3 py-2">{{ workOrderSuffix }}</span>
+  </div>
+  <small class="form-text text-muted">
+    Ingrese los 4 dígitos de la Work Order (ej: 2120<strong>-1234-</strong>2026)
+  </small>
+  
+  <div *ngIf="workOrderDigits && workOrderDigits.length !== 4" 
+       class="text-danger small mt-1">
+    Debe ingresar exactamente 4 dígitos.
+  </div>
+</div>
+
+  <!-- Campo Descripción del Trabajo (ahora editable) -->
+    <div class="form-group mb-3">
+      <label for="descTrabajo">Descripción del Trabajo</label>
+      <input type="text" class="form-control" style="width: 400px;"
+             class="form-control"
+             id="descTrabajo"
+             name="descTrabajo"
+             [(ngModel)]="horashombres.descTrabajo"
+             placeholder="orden de trabajo"
+             #descTrabajo="ngModel">
+      <small class="form-text text-muted">Describa la Work Order.</small>
+    </div>
+
+        <!-- Mostrar task codes  -->
+        <div class="form-group mb-3">
+            <label for="taskCode">Task Code</label>
+            <div class="row">
+                <div class="col-md-4">
+                    <input type="text"
+                        class="form-control"
+                        id="taskCode"
+                        name="taskCode"
+                        [(ngModel)]="horashombres.taskCode"
+                        placeholder="Ingrese código de tarea"
+                        required>
+                </div>
+                <div class="col-md-8">
+                    <input type="text"
+                        class="form-control"
+                        id="descripcionTask"
+                        name="descripcionTask"
+                        [(ngModel)]="horashombres.descTaskCode"
+                        placeholder="Descripción de la tarea">
+                </div>
+    </div>
+    <small class="form-text text-muted">
+        Ingrese el código de la tarea y  la descripción.
+    </small>
+</div>
+      
+          <!-- Fila 2: Persona y Workshop en horizontal -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="personaMro">
+                        <i class="bi bi-person-fill text-primary mr-1"></i> 
+                        Persona
+                        <span *ngIf="usuarioLogueado" class="badge bg-success ms-2">
+                            <i class="bi bi-check-circle me-1"></i>
+                         Autenticado
+                        </span>
+                    </label>
+<!-- Mostrar información del usuario logueado -->
+            <div *ngIf="usuarioLogueado" class="card border-success">
+                <div class="card-body py-2">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1 text-success">
+                                <i class="bi bi-person-badge me-2"></i>
+                                {{ usuarioLogueado.nombreCompleto }}
+                            </h6>
+                            <p class="mb-0 text-muted small">
+                                <i class="bi bi-credit-card me-1"></i>
+                                DNI: {{ usuarioLogueado.dni }}
+                            </p>
+                            <p class="mb-0 text-muted small" *ngIf="usuarioLogueado.rol">
+                                <i class="bi bi-person-rolodex me-1"></i>
+                                Rol: {{ usuarioLogueado.rol }}
+                            </p>
+                        </div>
+                        <div class="text-success">
+                            <i class="bi bi-person-check" style="font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+                    <select class="form-control" id="personaMro" required 
+                            [(ngModel)]="horashombres.personaMro" 
+                            name="personaMro"
+                            (change)="onPersonaChange($event)">
+                        <option value="" disabled selected>-- Seleccione --</option>
+                        <option *ngFor="let persona of personal" [value]="persona.id"> 
+                            {{ persona.dni }}
+                        </option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="workshop">
+                       <i class="bi bi-gear-fill text-secondary mr-1"></i> Workshop
+                    </label>
+                    <input type="text" class="form-control" id="workshop" required 
+                           [(ngModel)]="horashombres.workshop" 
+                           name="workshop"
+                           readonly>
+                </div>
+            </div>
+        </div>
+
+        <div class="container mt-4">
+  <h3>Registro de Horas Hombre</h3>
+  <form #horasForm="ngForm" (ngSubmit)="onSubmit()" novalidate>
+
+    <!-- Campo para Horas Programadas (solo lectura) -->
+    <div class="row mb-3">
+        <div class="col-md-3"></div>
+      <label for="horasProgramadas">Horas Programadas</label>
+      <input type="number" class="form-control" style="width: 150px;"
+             class="form-control"
+             id="horasProgramadas"
+             name="horasProgramadas"
+             [(ngModel)]="horashombres.horasProgramadas"
+             readonly
+             step="0.1"
+             min="0">
+      <small class="form-text text-muted">Este valor se calculará automáticamente en el futuro.</small>
+    </div>
+
+         <!-- Campo para Horas Reales Tarea (libre) -->
+    <div class="col-md-3">
+      <label for="horasReales">Horas Reales Tarea <span class="text-danger">*</span></label>
+      <input type="number" class="form-control" style="width: 150px;"
+             class="form-control"
+             id="horasReales"
+             name="horasReales"
+             [(ngModel)]="horashombres.horasReales"
+             required
+             step="0.1"
+             min="0"
+             placeholder="Ej: 3.5"
+             #horasReales="ngModel">
+      <div *ngIf="horasReales.invalid && (horasReales.dirty || horasReales.touched)" class="text-danger small">
+        <span *ngIf="horasReales.errors?.['required']">Este campo es obligatorio.</span>
+        <span *ngIf="horasReales.errors?.['min']">El valor no puede ser negativo.</span>
+      </div>
+      <small class="form-text text-muted">Ingrese las horas trabajadas (puede usar decimales).</small>
+    </div>
+
+    <!-- Campo oculto para Horas Programadas (valor fijo 0) -->
+    <input type="hidden" name="horasProgramadas" [(ngModel)]="horashombres.horasProgramadas" value="0">
+               
+    <!-- Nueva sección para mostrar desviación acumulada de la work order -->
+                <div *ngIf="desviacionWorkOrder" class="alert alert-info mt-3">
+                    <h6><i class="bi bi-bar-chart-line"></i> Desviación Acumulada de Work Order</h6>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <strong>Horas Programadas:</strong><br>
+                            {{desviacionWorkOrder.horasProgramadas | number:'1.2-2'}}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Horas Reales Acumuladas:</strong><br>
+                            {{desviacionWorkOrder.horasRealesAcumuladas | number:'1.2-2'}}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Desviación Acumulada:</strong><br>
+                            <span [ngClass]="getDesviacionAcumuladaClass()">
+                                {{desviacionWorkOrder.desviacionActual | number:'1.2-2'}}
+                            </span>
+                        </div>
+                        
+                    </div>
+                </div>
+
+
+
+
+         <!-- Fila 4: Estado Tarea y Fecha Trabajo en horizontal -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group">
+            <label for="estadoTarea">Estado Tarea</label>
+            <div class="input-group">
+                <select class="form-control" id="estadoTarea" 
+                       [(ngModel)]="horashombres.estadoTarea" 
+                       name="estadoTarea">
+                    <option value="" selected>-- Seleccione Estado --</option>
+                    <option *ngFor="let estado of estadosTarea" [value]="estado.valor">
+                        {{ estado.valor }}
+                    </option>
+                </select>
+                <div class="input-group-append">
+                    <span class="input-group-text p-0 border-0 bg-transparent">
+                        <!-- Indicador de color redondo -->
+                        <span class="d-inline-flex align-items-center">
+                            <span class="badge rounded-circle mr-2" 
+                                  [ngClass]="{
+                                      'bg-success': horashombres.estadoTarea === 'Completada',
+                                      'bg-warning': horashombres.estadoTarea === 'En Progreso',
+                                      'bg-primary': horashombres.estadoTarea === 'En Espera',
+                                      'bg-secondary': horashombres.estadoTarea === 'Pendiente',
+                                      'bg-danger': horashombres.estadoTarea === 'Retrasada',
+                                      'bg-light': !horashombres.estadoTarea
+                                  }"
+                                  style="width: 20px; height: 20px;">
+                            </span>
+                            <i [class]="getIconoEstado()" 
+                               [ngClass]="{
+                                   'text-success': horashombres.estadoTarea === 'Completada',
+                                   'text-warning': horashombres.estadoTarea === 'En Progreso',
+                                   'text-primary': horashombres.estadoTarea === 'En Espera',
+                                   'text-secondary': horashombres.estadoTarea === 'Pendiente',
+                                   'text-danger': horashombres.estadoTarea === 'Retrasada'
+                               }"></i>
+                        </span>
+                    </span>
+                </div>
+            </div>
+            <!-- Leyenda de colores -->
+            <div *ngIf="horashombres.estadoTarea" class="mt-1 small">
+                <span class="badge" [ngClass]="getColorEstado()">
+                    {{ getTextoColorEstado() }}
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-group">
+            <label for="fechaTrabajo">Fecha Trabajo</label>
+            <input type="date" class="form-control" id="fechaTrabajo" 
+                   [(ngModel)]="horashombres.fechaTrabajo" 
+                   name="fechaTrabajo">
+        </div>
+    </div>
+</div>
+
+
+
+
+        <div class="form-group">
+            <label for="name">Fecha Registro</label>
+            <input type="datetime-local" 
+            class="form-control" 
+            id="fechaRegistro"  
+            name="fechaRegistro"
+           [value]="fechaRegistroString"
+            (change)="onFechaRegistroChange($any($event.target).value)"
+            readonly
+            required>
+            <small class="form-text text-muted">
+                <i class="bi bi-calendar-check"></i> Generado automáticamente no se modifica
+            </small>
+        </div>
+        
+        
+
+        
+
+
+         <div class="form-group">
+            <label for="name">Observaciones</label>
+            <input type="text" class="form-control" id="observaciones" required [(ngModel)]="horashombres.observaciones" name="observaciones">
+        </div>
+
+       
+
+         
+        <button type="submit" class="btn btn-success">Guardar</button>
+        <!-- Botón Limpiar/Cancelar -->
+        <button type="button" class="btn btn-warning mr-2" (click)="limpiarFormulario()">
+                    <i class="bi bi-eraser me-1"></i>
+                    Limpiar Formulario
+        </button>
+        <!-- Botón para volver (opcional) -->
+        <button type="button" class="btn btn-secondary" 
+                    [routerLink]="['/horashombre']"
+                     *ngIf="true"> <!-- Cambia a *ngIf="true" si quieres mostrar -->
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Volver a Lista
+        </button>
+    </form>
+</div>
+
+<div [hidden]="!submitted">
+    <h4>Datos guardados en forma exitosa!</h4>
+    <button (click)="submitted = false" class="btn btn-info">Crear otro</button>
+</div>
+

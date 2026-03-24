@@ -1,0 +1,65 @@
+<div class="container mt-4">
+  
+    <div class="panel-heading">
+        <h3><i class="bi bi-clock"></i>Horas Hombre MRO </h3>
+        <button class="btn btn-success" [routerLink]="['/addhorashombre']">
+        <i class="bi bi-plus-circle"></i> Registrar Horas
+       </button>
+    </div>
+    <div class="panel-body">
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    
+                    <th><i class="bi bi-clipboard-check text-success mr-1"></i>Work Order</th>
+                    <th><i class="bi bi-person-fill text-primary mr-1"></i>Persona</th>
+                    <th>Descripcion</th>
+                    <th>Workshop</th>
+                    <th>Desviacion Horas</th>
+                    <th>Estado Tarea</th>
+                    <th>Fecha Registro</th>
+                    <th>Fecha Trabajo</th>
+                    <th>Horas Programadas</th>
+                    <th>Horas Reales</th>
+                    <th>Observaciones</th>
+                    
+                    
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let horashombre of horashombres | async">
+                    
+                    <td>{{horashombre.codigoTarea}}</td>
+                    <td>{{horashombre.personaMro}}</td>
+                    <td>{{horashombre.descTrabajo}}</td>
+                     <td>{{horashombre.workshop}}</td>
+                    <td>{{horashombre.desviacionHoras}}</td>
+                    <td>{{horashombre.estadoTarea}}</td>
+                    <td>{{horashombre.fechaRegistro}}</td>
+                    <td>{{horashombre.fechaTrabajo}}</td>
+                    <td>{{horashombre.horasProgramadas}}</td>                   
+                    <td>{{horashombre.horasReales}}</td>
+                    <td>{{horashombre.observaciones}}</td>
+                    
+                    
+                    <td>
+                        <button class="btn btn-danger btn-sm me-1"
+                        (click)="deleteHorasHombre(horashombre.id)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                     <td>
+                        <button class="btn btn-warning btn-sm me-1"
+                         [routerLink]="['/edithorashombre', horashombre.id]"
+                         title="Editar">
+                         <i class="bi bi-pencil-square"></i>
+                        </button>
+                    </td>
+                   
+                    
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+

@@ -1,0 +1,19 @@
+/* Estilos para el logo */
+.logo-header {
+  transition: transform 0.3s ease;
+}
+
+.logo-header:hover {
+  transform: scale(1.05);
+}
+
+/* Para navbar responsive */
+@media (max-width: 768px) {
+  .logo-header {
+    height: 40px !important;
+  }
+  
+  h1 {
+    font-size: 1.5rem;
+  }
+}

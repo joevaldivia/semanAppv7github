@@ -1,0 +1,127 @@
+<div class="login-container">
+  <div class="login-wrapper">
+    <div class="login-card">
+      <!-- Logo -->
+      <div class="logo-container">
+        <div class="logo">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <h2>SemanApp v2.0</h2>
+        <p class="subtitle">Iniciar Sesión</p>
+      </div>
+
+      <!-- Formulario -->
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+        <!-- Usuario -->
+        <div class="form-group">
+          <label for="username">
+            <i class="fas fa-user"></i> Usuario
+          </label>
+          <div class="input-group">
+            <input
+              type="text"
+              id="username"
+              formControlName="username"
+              placeholder="Ingrese su usuario"
+              [ngClass]="{'is-invalid': username?.invalid && (username?.dirty || username?.touched)}"
+              class="form-control"
+            >
+            <div class="input-icon">
+              <i class="fas fa-user-circle"></i>
+            </div>
+          </div>
+          <div *ngIf="username?.invalid && (username?.dirty || username?.touched)" class="error-message">
+            <span *ngIf="username?.errors?.['required']">El usuario es requerido</span>
+            <span *ngIf="username?.errors?.['minlength']">Mínimo 3 caracteres</span>
+          </div>
+        </div>
+
+        <!-- Contraseña -->
+        <div class="form-group">
+          <label for="password">
+            <i class="fas fa-lock"></i> Contraseña
+          </label>
+          <div class="input-group">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              id="password"
+              formControlName="password"
+              placeholder="Ingrese su contraseña"
+              [ngClass]="{'is-invalid': password?.invalid && (password?.dirty || password?.touched)}"
+              class="form-control"
+            >
+            <div class="input-icon">
+              <i class="fas fa-key"></i>
+            </div>
+            <button type="button" class="password-toggle" (click)="togglePasswordVisibility()">
+              <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+            </button>
+          </div>
+          <div *ngIf="password?.invalid && (password?.dirty || password?.touched)" class="error-message">
+            <span *ngIf="password?.errors?.['required']">La contraseña es requerida</span>
+            <span *ngIf="password?.errors?.['minlength']">Mínimo 6 caracteres</span>
+          </div>
+        </div>
+
+        <!-- Recuérdame y Olvidé contraseña -->
+        <div class="form-options">
+          <label class="checkbox-container">
+            <input type="checkbox" formControlName="rememberMe">
+            <span class="checkmark"></span>
+            Recordarme
+          </label>
+          <a href="#" class="forgot-password">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <!-- Mensaje de error -->
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+        </div>
+
+        <!-- Botón de login -->
+        <button type="submit" class="btn-login" [disabled]="loginForm.invalid || isLoading">
+          <span *ngIf="!isLoading">
+            <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+          </span>
+          <span *ngIf="isLoading">
+            <i class="fas fa-spinner fa-spin"></i> Verificando...
+          </span>
+        </button>
+
+        <!-- Divider -->
+        <div class="divider">
+          <span>o</span>
+        </div>
+
+        <!-- Redes sociales (opcional) -->
+        <div class="social-login">
+          <button type="button" class="btn-social btn-google">
+            <i class="fab fa-google"></i> Google
+          </button>
+          <button type="button" class="btn-social btn-microsoft">
+            <i class="fab fa-microsoft"></i> Microsoft
+          </button>
+        </div>
+
+        <!-- Registro -->
+        <div class="register-link">
+          ¿No tienes una cuenta? <a routerLink="/register">Regístrate aquí</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Información adicional -->
+    <div class="info-panel">
+      <div class="info-content">
+        <h3><i class="fas fa-star"></i> Nuevas Funcionalidades</h3>
+        <ul>
+          <li><i class="fas fa-check"></i> Dashboard interactivo</li>
+          <li><i class="fas fa-check"></i> Reportes en tiempo real</li>
+          <li><i class="fas fa-check"></i> Análisis predictivo</li>
+          <li><i class="fas fa-check"></i> Multiplataforma</li>
+        </ul>
+        <div class="version">v2.0.1</div>
+      </div>
+    </div>
+  </div>
+</div>

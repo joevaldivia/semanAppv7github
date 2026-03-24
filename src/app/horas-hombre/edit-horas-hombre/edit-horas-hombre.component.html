@@ -1,0 +1,110 @@
+<div class="container mt-4">
+  <h3>Editar Horas Hombre</h3>
+  
+  <!-- Mostrar loading -->
+  <div *ngIf="loading" class="alert alert-info">
+    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+    Cargando datos...
+  </div>
+  
+  <!-- Formulario -->
+  <div *ngIf="!loading && horashombres.id > 0">
+    <form #horashombreForm="ngForm" (ngSubmit)="onSubmit()">
+      
+      <!-- Campo codigoTara -->
+      <div class="form-group mb-3">
+        <label for="codigoTarea">Codigo</label>
+        <input type="text" class="form-control" id="codigoTarea" 
+               required [(ngModel)]="horashombres.codigoTarea" name="codigoTara">
+      </div>
+
+      <!-- Campo descTrabajo -->
+      <div class="form-group mb-3">
+        <label for="descTrabajo">Descripcion</label>
+        <input type="text" class="form-control" id="descTrabajo" 
+               required [(ngModel)]="horashombres.descTrabajo" name="descTrabajo">
+      </div>
+
+      <!-- Campo desviacionHoras -->
+      <div class="form-group mb-3">
+        <label for="desviacionHoras">Descripcion</label>
+        <input type="text" class="form-control" id="desviacionHoras" 
+               required [(ngModel)]="horashombres.desviacionHoras" name="desviacionHoras">
+      </div>
+
+      <!-- Campo estadoTarea -->
+      <div class="form-group mb-3">
+        <label for="estadoTarea">Nombres</label>
+        <input type="text" class="form-control" id="estadoTarea" 
+               required [(ngModel)]="horashombres.estadoTarea" name="estadoTarea">
+      </div>
+
+      <!-- Campo fechaRegistro -->
+      <div class="form-group mb-3">
+        <label for="fechaRegistro">Fecha de Registro</label>
+        <input type="text" class="form-control" id="fechaRegistro" 
+               required [(ngModel)]="horashombres.fechaRegistro" name="fechaRegistro">
+      </div>
+
+      <!-- Campo fechaTrabajo -->
+      <div class="form-group mb-3">
+        <label for="fechaTrabajo">Fecha de Trabajo</label>
+        <input type="fechaTrabajo" class="form-control" id="fechaTrabajo" 
+               required [(ngModel)]="horashombres.fechaTrabajo" name="fechaTrabajo">
+      </div>
+
+      <!-- Campo horasProgramadas -->
+      <div class="form-group mb-3">
+        <label for="horasProgramadas">Horas Programadas</label>
+        <input type="text" class="form-control" id="horasProgramadas" 
+               required [(ngModel)]="horashombres.horasProgramadas" name="horasProgramadas">
+      </div>
+
+      <!-- Campo horasReales -->
+      <div class="form-group mb-3">
+        <label for="horasReales">Horas Reales</label>
+        <input type="date" class="form-control" id="horasReales" 
+               required [(ngModel)]="horashombres.horasReales" name="horasReales">
+      </div>
+
+      <!-- Campo observaciones -->
+      <div class="form-group mb-3">
+        <label for="observaciones">Teléfono</label>
+        <input type="text" class="form-control" id="observaciones" 
+               required [(ngModel)]="horashombres.observaciones" name="observaciones">
+      </div>
+
+      <!-- Campo personaMro -->
+      <div class="form-group mb-3">
+        <label for="personaMro">Persona</label>
+        <input type="text" class="form-control" id="personaMro" 
+               required [(ngModel)]="horashombres.personaMro" name="personaMro">
+      </div>
+
+      <!-- Botones -->
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="loading">
+          <span *ngIf="!loading">Actualizar</span>
+          <span *ngIf="loading">
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            Actualizando...
+          </span>
+        </button>
+        <button type="button" class="btn btn-secondary" 
+                routerLink="/horashombre" [disabled]="loading">
+          Cancelar
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Mensaje si no se encontró el registro -->
+  <div *ngIf="!loading && horashombres.id === 0" class="alert alert-warning">
+    No se encontró el registro solicitado.
+    <a routerLink="/personal" class="btn btn-sm btn-outline-warning ms-2">
+      Volver a la lista
+    </a>
+  </div>
+</div>
+

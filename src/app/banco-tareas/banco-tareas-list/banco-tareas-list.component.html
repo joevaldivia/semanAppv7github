@@ -1,0 +1,178 @@
+<div class="container mt-4">
+  
+    <div class="panel-heading">
+        <h3><i class="bi bi-clipboard-check text-success mr-1"></i>Banco Tareas MRO </h3>
+    </div>
+    <div class="panel-body">
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    
+                    <th><i class="bi bi-list-task text-primary me-1"></i>Work Order</th>
+                     <th>Descripcion Work Order</th>
+                   
+                    <th>Horas Programadas</th>
+                    <th>Pct Factor</th>
+                    <th>Estado</th>
+                    
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let bancotarea of bancotareas | async">
+                    
+                    <td>{{bancotarea.codigo}}</td>
+                    <td>{{bancotarea.descTarea}}</td>
+                    
+                    <td>{{bancotarea.horasProgramadas}}</td>
+                    <td>{{bancotarea.pctFactor}}</td>
+                    <td>{{bancotarea.estado}}</td>
+                    
+                    
+                    <td>
+                        <button class="btn btn-danger btn-sm me-1"
+                        (click)="deleteBancoTareas(bancotarea.id)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+
+                    <!-- Botón para ver Task Codes -->
+                     <td>
+                         <button class="btn btn-secondary btn-sm me-1"
+                           (click)="verTaskCodes(bancotarea.codigo, bancotarea.descTarea)"
+                           title="Ver Task Codes">
+                          <i class="bi bi-eye"></i> Task Codes
+                          </button>
+                    </td>
+                     <td>
+                        <button class="btn btn-warning btn-sm me-1"
+                         [routerLink]="['/edit', bancotarea.id]"
+                         title="Editar">
+                         <i class="bi bi-pencil-square"></i>
+                        </button>
+                    </td>
+                    
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal para mostrar Task Codes -->
+<div class="modal fade" 
+     [class.show]="showModal" 
+     [style.display]="showModal ? 'block' : 'none'"
+     tabindex="-1"
+     role="dialog"
+     aria-labelledby="taskCodesModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="taskCodesModalLabel">
+          <i class="bi bi-list-task me-2"></i>
+          {{modalTitle}}
+        </h5>
+        <button type="button" 
+                class="btn-close btn-close-white" 
+                (click)="cerrarModal()"
+                aria-label="Close"></button>
+      </div>
+      
+      <div class="modal-body">
+        <!-- Loading spinner -->
+        <div *ngIf="loadingTaskCodes" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando task codes...</span>
+          </div>
+          <p class="mt-2">Cargando task codes...</p>
+        </div>
+        
+        <!-- Tabla de task codes -->
+        <div *ngIf="!loadingTaskCodes">
+          <div *ngIf="taskCodesData.length === 0" class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            No se encontraron task codes para esta work order.
+          </div>
+          
+          <div *ngIf="taskCodesData.length > 0">
+            <p class="text-muted mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              Se encontraron <strong>{{taskCodesData.length}}</strong> task codes asociados.
+            </p>
+            
+            <div class="table-responsive">
+              <table class="table table-hover table-sm">
+                <thead class="table-light">
+                  <tr>
+                    <th><i class="bi bi-tag-fill text-primary me-1"></i>Task Code</th>
+                    <th><i class="bi bi-card-text text-info me-1"></i>Descripción</th>
+                    <th><i class="bi bi-gear-fill text-secondary me-1"></i>Workshop</th>
+                    <th><i class="bi bi-clock-fill text-warning me-1"></i>Horas Programadas</th>
+                    <th><i class="bi bi-flag-fill text-success me-1"></i>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let task of taskCodesData; let i = index">
+                    <td>
+                      <span class="badge bg-primary">
+                        <i class="bi bi-tag me-1"></i>
+                        {{task.taskCode}}
+                      </span>
+                    </td>
+                    <td>{{task.descripcion}}</td>
+                    <td>
+                      <span class="badge bg-secondary">
+                        <i class="bi bi-building me-1"></i>
+                        {{task.workshop}}
+                      </span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge bg-warning text-dark">
+                        <i class="bi bi-clock me-1"></i>
+                        {{task.horasProgramadas}}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge" 
+                            [ngClass]="{
+                              'bg-success': task.estado === 'Activo',
+                              'bg-warning text-dark': task.estado === 'Pendiente',
+                              'bg-info': task.estado === 'En Progreso',
+                              'bg-danger': task.estado === 'Cancelado'
+                            }">
+                        {{task.estado}}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" 
+                class="btn btn-secondary" 
+                (click)="cerrarModal()">
+          <i class="bi bi-x-circle me-1"></i>
+          Cerrar
+        </button>
+        <button type="button" 
+                class="btn btn-primary"
+                (click)="verTaskCodes(selectedWorkOrder, '')"
+                *ngIf="!loadingTaskCodes">
+          <i class="bi bi-arrow-clockwise me-1"></i>
+          Actualizar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop del modal -->
+<div class="modal-backdrop fade" 
+     [class.show]="showModal" 
+     [style.display]="showModal ? 'block' : 'none'"
+     (click)="cerrarModal()">
+</div>

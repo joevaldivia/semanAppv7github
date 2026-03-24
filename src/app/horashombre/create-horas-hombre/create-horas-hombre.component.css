@@ -1,0 +1,12 @@
+.fecha-solo-lectura {
+    background-color: #f8f9fa;
+    border-color: #ced4da;
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+.fecha-solo-lectura:focus {
+    background-color: #f8f9fa;
+    border-color: #ced4da;
+    box-shadow: none;
+}

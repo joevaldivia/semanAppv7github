@@ -1,0 +1,68 @@
+<div class="container mt-4">
+  
+    <div class="panel-heading">
+        <h3><i class="bi bi-person-fill text-primary mr-1"></i>Personal MRO </h3>
+         <button class="btn btn-success" [routerLink]="['/add']">
+        <i class="bi bi-plus-circle"></i> Registrar Horas
+       </button>
+    </div>
+    <div class="panel-body">
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    
+                    <th>DNI</th>
+                    <th>NSA</th>
+                    <th>Nombres</th>
+                    <th>Apellidos</th>
+                    <th>Workshop</th>
+                    <th>Fecha Nacimiento</th>
+                    <th>Email</th>
+                    <th>Telefono</th>
+                    <th>Fecha Ingreso</th>
+                    <th>Estado</th>
+                    
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let persona of personal | async">
+                    
+                    <td>{{persona.dni}}</td>
+                    <td>{{persona.nsa}}</td>
+                    <td>{{persona.nombre}}</td>
+                    <td>{{persona.apellido}}</td>
+                    <td>{{persona.workshop}}</td>
+                    <td>{{persona.fecha_nacimiento}}</td>
+                    <td>{{persona.email}}</td>
+                    <td>{{persona.telefono}}</td>
+                    <td>{{persona.fecha_ingreso}}</td>
+                    <td>{{persona.estado}}</td>
+                    
+                    <td>
+                        <button class="btn btn-danger btn-sm me-1"
+                        (click)="deletePersonal(persona.id)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                     <td>
+                        <button class="btn btn-warning btn-sm me-1"
+                         [routerLink]="['/edit', persona.id]"
+                         title="Editar">
+                         <i class="bi bi-pencil-square"></i>
+                        </button>
+                    </td>
+
+                    <td>
+                        <button class="btn btn-warning btn-sm me-1"
+                         [routerLink]="['/personaldetalle', persona.id]"
+                         title="Estadistica Personal">
+                         <i class="bi bi-graph-up"></i>
+                        </button>
+                    </td>
+                    
+                    
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
