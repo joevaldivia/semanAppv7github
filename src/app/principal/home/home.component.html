@@ -1,77 +1,144 @@
 <div class="home-container">
-  <!-- Hero Section con imagen de fondo -->
-  <section class="hero-section">
-    <div class="hero-overlay">
-      <div class="container">
-        <div class="hero-content">
-          <h1 class="display-4 fw-bold text-white mb-4">
-            Sistema de Gestión de Horas-Hombre
-          </h1>
-          <p class="lead text-white mb-5">
-            Optimiza la productividad, controla los tiempos y gestiona tus proyectos de manera eficiente
-          </p>
-          <div class="hero-buttons">
-            <a routerLink="/horashombre" class="btn btn-primary btn-lg me-3">
-              <i class="bi bi-play-circle me-2"></i> Comenzar Ahora
-            </a>
-            <a routerLink="/about" class="btn btn-outline-light btn-lg">
-              <i class="bi bi-info-circle me-2"></i> Más Información
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- Características principales -->
-  <section class="features-section py-5">
-    <div class="container">
-      <div class="row text-center mb-5">
-        <div class="col">
-          <h2 class="section-title">Características Principales</h2>
-          <p class="text-muted">Todo lo que necesitas para una gestión eficiente</p>
-        </div>
+  <!-- ── Banner de bienvenida ──────────────────────────────── -->
+  <div class="welcome-banner mat-elevation-z2">
+    <div class="welcome-content">
+      <div class="welcome-text">
+        <h1 class="welcome-title">
+          Bienvenido{{ nombreCompleto ? ', ' + nombreCompleto : '' }}
+        </h1>
+        <p class="welcome-subtitle">
+          Sistema de Gestión de Horas&#8209;Hombre &nbsp;·&nbsp; SEMANSAC Perú
+        </p>
+        <span class="role-badge" *ngIf="rol">
+          <mat-icon class="role-icon">badge</mat-icon>
+          {{ rol | titlecase }}
+        </span>
       </div>
-      <div class="row">
-        <div class="col-md-4 mb-4">
-          <div class="feature-card p-4 text-center h-100">
-            <div class="feature-icon mb-3">
-              <i class="bi bi-clock-history display-4 text-primary"></i>
-            </div>
-            <h4 class="fw-bold">Registro en Tiempo Real</h4>
-            <p class="text-muted">Registra horas trabajadas al instante con nuestro sistema intuitivo.</p>
-          </div>
-        </div>
-        <div class="col-md-4 mb-4">
-          <div class="feature-card p-4 text-center h-100">
-            <div class="feature-icon mb-3">
-              <i class="bi bi-bar-chart display-4 text-primary"></i>
-            </div>
-            <h4 class="fw-bold">Reportes Detallados</h4>
-            <p class="text-muted">Genera reportes automáticos y analiza la productividad de tu equipo.</p>
-          </div>
-        </div>
-        <div class="col-md-4 mb-4">
-          <div class="feature-card p-4 text-center h-100">
-            <div class="feature-icon mb-3">
-              <i class="bi bi-shield-check display-4 text-primary"></i>
-            </div>
-            <h4 class="fw-bold">Seguro y Confiable</h4>
-            <p class="text-muted">Tus datos están protegidos con los más altos estándares de seguridad.</p>
-          </div>
-        </div>
-      </div>
+      <mat-icon class="welcome-icon">engineering</mat-icon>
     </div>
-  </section>
+  </div>
 
-  <!-- Llamado a la acción -->
-  <section class="cta-section py-5 bg-light">
-    <div class="container text-center">
-      <h2 class="mb-4">¿Listo para optimizar tu gestión de horas?</h2>
-      
-      <a routerLink="/registro" class="btn btn-success btn-lg px-5">
-        <i class="bi bi-person-plus me-2"></i> Crear Cuenta Gratis
-      </a>
-    </div>
-  </section>
+  <!-- ── Acceso rápido ─────────────────────────────────────── -->
+  <h2 class="section-title">
+    <mat-icon>flash_on</mat-icon> Acceso Rápido
+  </h2>
+
+  <div class="cards-grid">
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/horashombre">
+      <mat-card-content>
+        <div class="card-icon red"><mat-icon>schedule</mat-icon></div>
+        <h3 class="card-title">Registrar Horas</h3>
+        <p class="card-desc">Ingresa las horas trabajadas por el personal técnico</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/personal">
+      <mat-card-content>
+        <div class="card-icon blue"><mat-icon>people</mat-icon></div>
+        <h3 class="card-title">Personal</h3>
+        <p class="card-desc">Gestiona el listado del personal y sus datos</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/bancotareas">
+      <mat-card-content>
+        <div class="card-icon green"><mat-icon>assignment</mat-icon></div>
+        <h3 class="card-title">Banco de Tareas</h3>
+        <p class="card-desc">Consulta el catálogo completo de tareas disponibles</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/resumenhorashombre">
+      <mat-card-content>
+        <div class="card-icon orange"><mat-icon>bar_chart</mat-icon></div>
+        <h3 class="card-title">Resumen de Horas</h3>
+        <p class="card-desc">Visualiza reportes y estadísticas de horas trabajadas</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/reportehorashombre">
+      <mat-card-content>
+        <div class="card-icon purple"><mat-icon>monitor_heart</mat-icon></div>
+        <h3 class="card-title">Reporte Detallado HH</h3>
+        <p class="card-desc">Detalle por WO, técnico y período con indicador de fatiga MRO</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+  </div>
+
+  <!-- ── Información del sistema ───────────────────────────── -->
+  <h2 class="section-title">
+    <mat-icon>info_outline</mat-icon> Capacidades del Sistema
+  </h2>
+
+  <div class="info-grid">
+
+    <mat-card class="info-card mat-elevation-z1">
+      <mat-card-header>
+        <div mat-card-avatar class="info-avatar red-bg">
+          <mat-icon>verified_user</mat-icon>
+        </div>
+        <mat-card-title>Acceso Seguro</mat-card-title>
+        <mat-card-subtitle>Autenticación por usuario</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Todos los accesos están protegidos con autenticación y control de roles.</p>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="info-card mat-elevation-z1">
+      <mat-card-header>
+        <div mat-card-avatar class="info-avatar blue-bg">
+          <mat-icon>update</mat-icon>
+        </div>
+        <mat-card-title>Tiempo Real</mat-card-title>
+        <mat-card-subtitle>Datos siempre actualizados</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Los registros de horas se actualizan al instante para toda la organización.</p>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="info-card mat-elevation-z1">
+      <mat-card-header>
+        <div mat-card-avatar class="info-avatar green-bg">
+          <mat-icon>analytics</mat-icon>
+        </div>
+        <mat-card-title>Reportes MRO</mat-card-title>
+        <mat-card-subtitle>Análisis de productividad</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Genera reportes detallados de horas hombre por tarea, técnico y período.</p>
+      </mat-card-content>
+    </mat-card>
+
+  </div>
+
 </div>

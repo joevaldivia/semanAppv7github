@@ -1,318 +1,343 @@
-<h3><i class="bi bi-clock"></i>  Registro de Horas Hombre</h3>
-<div [hidden]="submitted" style="width: 800px;">
+<!-- ── Estado: guardado exitoso ───────────────────────────── -->
+<div class="page-container" *ngIf="submitted">
+  <mat-card class="success-card mat-elevation-z3">
+    <mat-card-content>
+      <div class="success-body">
+        <mat-icon class="success-icon">check_circle</mat-icon>
+        <h2 class="success-title">¡Registro guardado exitosamente!</h2>
+        <p class="success-sub">Las horas hombre han sido registradas en el sistema.</p>
+        <div class="success-actions">
+          <button mat-raised-button color="primary" (click)="submitted = false">
+            <mat-icon>add</mat-icon> Registrar otro
+          </button>
+          <button mat-stroked-button routerLink="/horashombre">
+            <mat-icon>list</mat-icon> Ver lista
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>
+
+<!-- ── Formulario principal ───────────────────────────────── -->
+<div class="page-container" *ngIf="!submitted">
+
+  <!-- Encabezado de página -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">schedule</mat-icon>
+          <div>
+            <h1 class="page-title">Registro de Horas Hombre</h1>
+            <p class="page-subtitle">Complete los campos para registrar horas trabajadas</p>
+          </div>
+        </div>
+        <button mat-stroked-button routerLink="/horashombre">
+          <mat-icon>arrow_back</mat-icon> Volver a lista
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Card de formulario ─────────────────────────────── -->
+  <mat-card class="form-card mat-elevation-z2">
     <form #horashombreForm="ngForm" (ngSubmit)="onSubmit()">
 
-        
- <!-- Fila 1: Work Order y Descripción en horizontal -->
-        <div class="form-group">
-    <label for="workOrderDigits">Work Order</label>
-    <div class="d-flex align-items-center">
-        <!-- Prefijo fijo con estilo de cuadro -->
-        <span class="bg-light border rounded px-3 py-2">{{ workOrderPrefix }}</span>
-    
-    <!-- Campo de 4 dígitos con ancho fijo -->
-    <input type="text"
-           class="form-control text-center mx-1"
-           style="width: 90px;"
-           id="workOrderDigits"
-           name="workOrderDigits"
-           [(ngModel)]="workOrderDigits"
-           maxlength="4"
-           pattern="\d{4}"
-           placeholder="0000"
-           required
-           title="Ingrese 4 dígitos numéricos">
-    
-    <!-- Sufijo fijo -->
-    <span class="bg-light border rounded px-3 py-2">{{ workOrderSuffix }}</span>
-  </div>
-  <small class="form-text text-muted">
-    Ingrese los 4 dígitos de la Work Order (ej: 2120<strong>-1234-</strong>2026)
-  </small>
-  
-  <div *ngIf="workOrderDigits && workOrderDigits.length !== 4" 
-       class="text-danger small mt-1">
-    Debe ingresar exactamente 4 dígitos.
-  </div>
-</div>
+      <!-- ════ SECCIÓN 1: Work Order ════════════════════════ -->
+      <div class="form-section">
+        <h3 class="section-label">
+          <mat-icon>work</mat-icon> Identificación de la Orden
+        </h3>
+        <mat-divider class="section-divider"></mat-divider>
 
-  <!-- Campo Descripción del Trabajo (ahora editable) -->
-    <div class="form-group mb-3">
-      <label for="descTrabajo">Descripción del Trabajo</label>
-      <input type="text" class="form-control" style="width: 400px;"
-             class="form-control"
-             id="descTrabajo"
-             name="descTrabajo"
-             [(ngModel)]="horashombres.descTrabajo"
-             placeholder="orden de trabajo"
-             #descTrabajo="ngModel">
-      <small class="form-text text-muted">Describa la Work Order.</small>
-    </div>
+        <div class="form-grid-2" style="gap: 4px;">
 
-        <!-- Mostrar task codes  -->
-        <div class="form-group mb-3">
-            <label for="taskCode">Task Code</label>
-            <div class="row">
-                <div class="col-md-4">
-                    <input type="text"
-                        class="form-control"
-                        id="taskCode"
-                        name="taskCode"
-                        [(ngModel)]="horashombres.taskCode"
-                        placeholder="Ingrese código de tarea"
-                        required>
-                </div>
-                <div class="col-md-8">
-                    <input type="text"
-                        class="form-control"
-                        id="descripcionTask"
-                        name="descripcionTask"
-                        [(ngModel)]="horashombres.descTaskCode"
-                        placeholder="Descripción de la tarea">
-                </div>
-    </div>
-    <small class="form-text text-muted">
-        Ingrese el código de la tarea y  la descripción.
-    </small>
-</div>
-      
-          <!-- Fila 2: Persona y Workshop en horizontal -->
-        <div class="row">
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label for="personaMro">
-                        <i class="bi bi-person-fill text-primary mr-1"></i> 
-                        Persona
-                        <span *ngIf="usuarioLogueado" class="badge bg-success ms-2">
-                            <i class="bi bi-check-circle me-1"></i>
-                         Autenticado
-                        </span>
-                    </label>
-<!-- Mostrar información del usuario logueado -->
-            <div *ngIf="usuarioLogueado" class="card border-success">
-                <div class="card-body py-2">
-                    <div class="d-flex align-items-center">
-                        <div class="flex-grow-1">
-                            <h6 class="mb-1 text-success">
-                                <i class="bi bi-person-badge me-2"></i>
-                                {{ usuarioLogueado.nombreCompleto }}
-                            </h6>
-                            <p class="mb-0 text-muted small">
-                                <i class="bi bi-credit-card me-1"></i>
-                                DNI: {{ usuarioLogueado.dni }}
-                            </p>
-                            <p class="mb-0 text-muted small" *ngIf="usuarioLogueado.rol">
-                                <i class="bi bi-person-rolodex me-1"></i>
-                                Rol: {{ usuarioLogueado.rol }}
-                            </p>
-                        </div>
-                        <div class="text-success">
-                            <i class="bi bi-person-check" style="font-size: 1.5rem;"></i>
-                        </div>
-                    </div>
-                </div>
+          <!-- Work Order -->
+          <div class="form-field-group">
+            <mat-form-field class="spaced-field full-width" appearance="outline" >
+              <mat-label>Work Order (4 dígitos)</mat-label>
+              <span matTextPrefix class="wo-affix">{{ workOrderPrefix }}</span>
+              <input matInput
+                     type="text"
+                     name="workOrderDigits"
+                     [(ngModel)]="workOrderDigits"
+                     maxlength="4"
+                     pattern="\d{4}"
+                     placeholder="0000"
+                     required
+                     #woDig="ngModel">
+              <span matTextSuffix class="wo-affix">{{ workOrderSuffix }}</span>
+              <mat-icon matPrefix>tag</mat-icon>
+              <mat-hint>Ingrese los 4 dígitos centrales</mat-hint>
+              <mat-error *ngIf="woDig.invalid && woDig.touched">
+                Debe ingresar exactamente 4 dígitos numéricos
+              </mat-error>
+            </mat-form-field>
+            <!-- Preview del código completo -->
+            <div class="wo-preview" *ngIf="workOrderDigits">
+              <mat-icon>visibility</mat-icon>
+              <span>Código: <strong>{{ fullWorkOrder }}</strong></span>
             </div>
+          </div>
 
-
-                    <select class="form-control" id="personaMro" required 
-                            [(ngModel)]="horashombres.personaMro" 
-                            name="personaMro"
-                            (change)="onPersonaChange($event)">
-                        <option value="" disabled selected>-- Seleccione --</option>
-                        <option *ngFor="let persona of personal" [value]="persona.id"> 
-                            {{ persona.dni }}
-                        </option>
-                    </select>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label for="workshop">
-                       <i class="bi bi-gear-fill text-secondary mr-1"></i> Workshop
-                    </label>
-                    <input type="text" class="form-control" id="workshop" required 
-                           [(ngModel)]="horashombres.workshop" 
-                           name="workshop"
-                           readonly>
-                </div>
-            </div>
+          <!-- Descripción del Trabajo -->
+          <mat-form-field appearance="outline" class="full-width desc-field">
+            <mat-label>Descripción del Trabajo</mat-label>
+            <input matInput
+                   name="descTrabajo"
+                   [(ngModel)]="horashombres.descTrabajo"
+                   placeholder="Descripción de la orden de trabajo">
+            <mat-icon matSuffix>description</mat-icon>
+            <mat-hint>Se autocompleta al seleccionar Work Order</mat-hint>
+          </mat-form-field>
         </div>
 
-        <div class="container mt-4">
-  <h3>Registro de Horas Hombre</h3>
-  <form #horasForm="ngForm" (ngSubmit)="onSubmit()" novalidate>
+        <!-- Task Code -->
+        <div class="form-grid-2">
+          <mat-form-field class="spaced-field full-width " appearance="outline" >
+            <mat-label>Task Code</mat-label>
+            <input matInput
+                   name="taskCode"
+                   [(ngModel)]="horashombres.taskCode"
+                   placeholder="Código de la tarea">
+            <mat-icon matSuffix>qr_code</mat-icon>
+          </mat-form-field>
 
-    <!-- Campo para Horas Programadas (solo lectura) -->
-    <div class="row mb-3">
-        <div class="col-md-3"></div>
-      <label for="horasProgramadas">Horas Programadas</label>
-      <input type="number" class="form-control" style="width: 150px;"
-             class="form-control"
-             id="horasProgramadas"
-             name="horasProgramadas"
-             [(ngModel)]="horashombres.horasProgramadas"
-             readonly
-             step="0.1"
-             min="0">
-      <small class="form-text text-muted">Este valor se calculará automáticamente en el futuro.</small>
-    </div>
-
-         <!-- Campo para Horas Reales Tarea (libre) -->
-    <div class="col-md-3">
-      <label for="horasReales">Horas Reales Tarea <span class="text-danger">*</span></label>
-      <input type="number" class="form-control" style="width: 150px;"
-             class="form-control"
-             id="horasReales"
-             name="horasReales"
-             [(ngModel)]="horashombres.horasReales"
-             required
-             step="0.1"
-             min="0"
-             placeholder="Ej: 3.5"
-             #horasReales="ngModel">
-      <div *ngIf="horasReales.invalid && (horasReales.dirty || horasReales.touched)" class="text-danger small">
-        <span *ngIf="horasReales.errors?.['required']">Este campo es obligatorio.</span>
-        <span *ngIf="horasReales.errors?.['min']">El valor no puede ser negativo.</span>
+          <mat-form-field appearance="outline" class="full-width desc-field">
+            <mat-label>Descripción del Task Code</mat-label>
+            <input matInput
+                   name="descripcionTask"
+                   [(ngModel)]="horashombres.descTaskCode"
+                   placeholder="Descripción de la tarea">
+            <mat-icon matSuffix>notes</mat-icon>
+          </mat-form-field>
+        </div>
       </div>
-      <small class="form-text text-muted">Ingrese las horas trabajadas (puede usar decimales).</small>
-    </div>
 
-    <!-- Campo oculto para Horas Programadas (valor fijo 0) -->
-    <input type="hidden" name="horasProgramadas" [(ngModel)]="horashombres.horasProgramadas" value="0">
-               
-    <!-- Nueva sección para mostrar desviación acumulada de la work order -->
-                <div *ngIf="desviacionWorkOrder" class="alert alert-info mt-3">
-                    <h6><i class="bi bi-bar-chart-line"></i> Desviación Acumulada de Work Order</h6>
-                    <div class="row">
-                        <div class="col-md-3">
-                            <strong>Horas Programadas:</strong><br>
-                            {{desviacionWorkOrder.horasProgramadas | number:'1.2-2'}}
-                        </div>
-                        <div class="col-md-3">
-                            <strong>Horas Reales Acumuladas:</strong><br>
-                            {{desviacionWorkOrder.horasRealesAcumuladas | number:'1.2-2'}}
-                        </div>
-                        <div class="col-md-3">
-                            <strong>Desviación Acumulada:</strong><br>
-                            <span [ngClass]="getDesviacionAcumuladaClass()">
-                                {{desviacionWorkOrder.desviacionActual | number:'1.2-2'}}
-                            </span>
-                        </div>
-                        
-                    </div>
-                </div>
+      <!-- ════ SECCIÓN 2: Personal ══════════════════════════ -->
+      <div class="form-section">
+        <h3 class="section-label">
+          <mat-icon>person</mat-icon> Personal Asignado
+        </h3>
+        <mat-divider class="section-divider"></mat-divider>
 
-
-
-
-         <!-- Fila 4: Estado Tarea y Fecha Trabajo en horizontal -->
-<div class="row">
-    <div class="col-md-6">
-        <div class="form-group">
-            <label for="estadoTarea">Estado Tarea</label>
-            <div class="input-group">
-                <select class="form-control" id="estadoTarea" 
-                       [(ngModel)]="horashombres.estadoTarea" 
-                       name="estadoTarea">
-                    <option value="" selected>-- Seleccione Estado --</option>
-                    <option *ngFor="let estado of estadosTarea" [value]="estado.valor">
-                        {{ estado.valor }}
-                    </option>
-                </select>
-                <div class="input-group-append">
-                    <span class="input-group-text p-0 border-0 bg-transparent">
-                        <!-- Indicador de color redondo -->
-                        <span class="d-inline-flex align-items-center">
-                            <span class="badge rounded-circle mr-2" 
-                                  [ngClass]="{
-                                      'bg-success': horashombres.estadoTarea === 'Completada',
-                                      'bg-warning': horashombres.estadoTarea === 'En Progreso',
-                                      'bg-primary': horashombres.estadoTarea === 'En Espera',
-                                      'bg-secondary': horashombres.estadoTarea === 'Pendiente',
-                                      'bg-danger': horashombres.estadoTarea === 'Retrasada',
-                                      'bg-light': !horashombres.estadoTarea
-                                  }"
-                                  style="width: 20px; height: 20px;">
-                            </span>
-                            <i [class]="getIconoEstado()" 
-                               [ngClass]="{
-                                   'text-success': horashombres.estadoTarea === 'Completada',
-                                   'text-warning': horashombres.estadoTarea === 'En Progreso',
-                                   'text-primary': horashombres.estadoTarea === 'En Espera',
-                                   'text-secondary': horashombres.estadoTarea === 'Pendiente',
-                                   'text-danger': horashombres.estadoTarea === 'Retrasada'
-                               }"></i>
-                        </span>
-                    </span>
-                </div>
-            </div>
-            <!-- Leyenda de colores -->
-            <div *ngIf="horashombres.estadoTarea" class="mt-1 small">
-                <span class="badge" [ngClass]="getColorEstado()">
-                    {{ getTextoColorEstado() }}
+        <!-- Info del usuario logueado -->
+        <mat-card class="user-info-card mat-elevation-z0" *ngIf="usuarioLogueado">
+          <mat-card-content>
+            <div class="user-info-row">
+              <mat-icon class="user-info-icon">account_circle</mat-icon>
+              <div class="user-info-data">
+                <span class="user-info-name">{{ usuarioLogueado.nombreCompleto }}</span>
+                <span class="user-info-detail">
+                  DNI: {{ usuarioLogueado.dni }}
+                  <ng-container *ngIf="usuarioLogueado.rol"> · Rol: {{ usuarioLogueado.rol }}</ng-container>
                 </span>
+              </div>
+              <span class="auth-badge">
+                <mat-icon>verified</mat-icon> Autenticado
+              </span>
             </div>
+          </mat-card-content>
+        </mat-card>
+
+        <div class="form-grid-2">
+          <!-- Selector de Persona -->
+          <mat-form-field appearance="outline" class="spaced-field full-width">
+            <mat-label>Persona</mat-label>
+            <mat-select name="personaMro"
+                        [(ngModel)]="horashombres.personaMro"
+                        (ngModelChange)="onPersonaChange({target:{value:$event}})"
+                        required>
+              <mat-option value="" disabled>-- Seleccione persona --</mat-option>
+              <mat-option *ngFor="let persona of personal" [value]="persona.id">
+                {{ persona.dni }} — {{ persona.nombre }} {{ persona.apellido }}
+              </mat-option>
+            </mat-select>
+            <mat-icon matSuffix>badge</mat-icon>
+            <mat-error>Seleccione una persona</mat-error>
+          </mat-form-field>
+
+          <!-- Workshop (readonly) -->
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Workshop</mat-label>
+            <input matInput
+                   name="workshop"
+                   [(ngModel)]="horashombres.workshop"
+                   readonly>
+            <mat-icon matSuffix>engineering</mat-icon>
+            <mat-hint>Se asigna automáticamente según la persona</mat-hint>
+          </mat-form-field>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="form-group">
-            <label for="fechaTrabajo">Fecha Trabajo</label>
-            <input type="date" class="form-control" id="fechaTrabajo" 
-                   [(ngModel)]="horashombres.fechaTrabajo" 
-                   name="fechaTrabajo">
+      </div>
+
+      <!-- ════ SECCIÓN 3: Horas ═════════════════════════════ -->
+      <div class="form-section">
+        <h3 class="section-label">
+          <mat-icon>timer</mat-icon> Registro de Horas
+        </h3>
+        <mat-divider class="section-divider"></mat-divider>
+
+        <div class="form-grid-3">
+          <!-- Horas Programadas (readonly) -->
+          <mat-form-field appearance="outline" class="spaced-field full-width">
+            <mat-label>Horas Programadas</mat-label>
+            <input matInput
+                   type="number"
+                   name="horasProgramadas"
+                   [(ngModel)]="horashombres.horasProgramadas"
+                   readonly
+                   step="0.1"
+                   min="0">
+            <mat-icon matSuffix>schedule</mat-icon>
+            <mat-hint>Calculado automáticamente</mat-hint>
+          </mat-form-field>
+
+          <!-- Horas Reales -->
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Horas Reales *</mat-label>
+            <input matInput
+                   type="number"
+                   name="horasReales"
+                   [(ngModel)]="horashombres.horasReales"
+                   (ngModelChange)="onHorasRealesChange()"
+                   required
+                   step="0.1"
+                   min="0"
+                   placeholder="Ej: 3.5"
+                   #horasReales="ngModel">
+            <mat-icon matSuffix>timer</mat-icon>
+            <mat-hint>Puede usar decimales (ej: 3.5)</mat-hint>
+            <mat-error *ngIf="horasReales.errors?.['required']">Campo obligatorio</mat-error>
+            <mat-error *ngIf="horasReales.errors?.['min']">No puede ser negativo</mat-error>
+          </mat-form-field>
+
+          <!-- Estado Tarea -->
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Estado de la Tarea</mat-label>
+            <mat-select name="estadoTarea" [(ngModel)]="horashombres.estadoTarea">
+              <mat-option value="">-- Seleccione estado --</mat-option>
+              <mat-option *ngFor="let estado of estadosTarea" [value]="estado.valor">
+                {{ estado.valor }}
+              </mat-option>
+            </mat-select>
+            <mat-icon matSuffix>flag</mat-icon>
+          </mat-form-field>
         </div>
-    </div>
-</div>
 
+        <!-- Panel de desviación acumulada -->
+        <mat-card class="desviation-card mat-elevation-z0" *ngIf="desviacionWorkOrder">
+          <mat-card-header>
+            <mat-icon mat-card-avatar>bar_chart</mat-icon>
+            <mat-card-title>Desviación Acumulada de Work Order</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="desviation-grid">
+              <div class="desviation-item">
+                <span class="desviation-label">H. Programadas</span>
+                <span class="desviation-value">
+                  {{ desviacionWorkOrder.horasProgramadas | number:'1.2-2' }}
+                </span>
+              </div>
+              <div class="desviation-item">
+                <span class="desviation-label">H. Reales Acum.</span>
+                <span class="desviation-value">
+                  {{ desviacionWorkOrder.horasRealesAcumuladas | number:'1.2-2' }}
+                </span>
+              </div>
+              <div class="desviation-item">
+                <span class="desviation-label">Desviación</span>
+                <span class="desviation-value" [ngClass]="getDesviacionAcumuladaClass()">
+                  {{ desviacionWorkOrder.desviacionActual | number:'1.2-2' }}
+                </span>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
 
+      <!-- ════ SECCIÓN 4: Fechas y Observaciones ═══════════ -->
+      <div class="form-section">
+        <h3 class="section-label">
+          <mat-icon>calendar_today</mat-icon> Fechas y Observaciones
+        </h3>
+        <mat-divider class="section-divider"></mat-divider>
 
+        <div class="form-grid-2">
+          <!-- Fecha Trabajo -->
+          <mat-form-field appearance="outline" class="spaced-field full-width">
+            <mat-label>Fecha de Trabajo *</mat-label>
+            <input matInput
+                   type="date"
+                   name="fechaTrabajo"
+                   [(ngModel)]="fechaTrabajoString"
+                   required>
+            <mat-icon matSuffix>event</mat-icon>
+          </mat-form-field>
 
-        <div class="form-group">
-            <label for="name">Fecha Registro</label>
-            <input type="datetime-local" 
-            class="form-control" 
-            id="fechaRegistro"  
-            name="fechaRegistro"
-           [value]="fechaRegistroString"
-            (change)="onFechaRegistroChange($any($event.target).value)"
-            readonly
-            required>
-            <small class="form-text text-muted">
-                <i class="bi bi-calendar-check"></i> Generado automáticamente no se modifica
-            </small>
+          <!-- Fecha Registro (readonly) -->
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Fecha de Registro</mat-label>
+            <input matInput
+                   type="datetime-local"
+                   name="fechaRegistro"
+                   [value]="fechaRegistroString"
+                   (change)="onFechaRegistroChange($any($event.target).value)"
+                   readonly>
+            <mat-icon matSuffix>lock_clock</mat-icon>
+            <mat-hint>Generado automáticamente</mat-hint>
+          </mat-form-field>
         </div>
-        
-        
 
-        
+        <!-- Observaciones -->
+        <mat-form-field appearance="outline" class="spaced-field desc-field full-width">
+          <mat-label>Observaciones</mat-label>
+          <textarea matInput
+                    name="observaciones"
+                    [(ngModel)]="horashombres.observaciones"
+                    rows="3"
+                    placeholder="Ingrese observaciones adicionales...">
+          </textarea>
+          <mat-icon matSuffix>comment</mat-icon>
+        </mat-form-field>
+      </div>
 
+      <!-- ════ AVISO DE TRUNCADO ════════════════════════════ -->
+      <div class="warning-banner" *ngIf="warningMessage">
+        <mat-icon>warning_amber</mat-icon>
+        <span>{{ warningMessage }}</span>
+      </div>
 
-         <div class="form-group">
-            <label for="name">Observaciones</label>
-            <input type="text" class="form-control" id="observaciones" required [(ngModel)]="horashombres.observaciones" name="observaciones">
-        </div>
+      <!-- ════ MENSAJE DE ERROR ═════════════════════════════ -->
+      <div class="error-banner" *ngIf="errorMessage">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ errorMessage }}</span>
+      </div>
 
-       
-
-         
-        <button type="submit" class="btn btn-success">Guardar</button>
-        <!-- Botón Limpiar/Cancelar -->
-        <button type="button" class="btn btn-warning mr-2" (click)="limpiarFormulario()">
-                    <i class="bi bi-eraser me-1"></i>
-                    Limpiar Formulario
+      <!-- ════ BOTONES DE ACCIÓN ════════════════════════════ -->
+      <mat-divider></mat-divider>
+      <div class="form-actions">
+        <button mat-stroked-button type="button"
+                color="warn"
+                (click)="limpiarFormulario()">
+          <mat-icon>restart_alt</mat-icon> Limpiar
         </button>
-        <!-- Botón para volver (opcional) -->
-        <button type="button" class="btn btn-secondary" 
-                    [routerLink]="['/horashombre']"
-                     *ngIf="true"> <!-- Cambia a *ngIf="true" si quieres mostrar -->
-                    <i class="bi bi-arrow-left me-1"></i>
-                    Volver a Lista
+
+        <button mat-stroked-button type="button"
+                routerLink="/horashombre">
+          <mat-icon>arrow_back</mat-icon> Cancelar
         </button>
+
+        <button mat-raised-button color="primary"
+                type="submit"
+                [disabled]="horashombreForm.invalid || loading">
+          <mat-spinner *ngIf="loading" diameter="20" class="btn-spinner"></mat-spinner>
+          <mat-icon *ngIf="!loading">save</mat-icon>
+          {{ loading ? 'Guardando...' : 'Guardar Registro' }}
+        </button>
+      </div>
+
     </form>
-</div>
+  </mat-card>
 
-<div [hidden]="!submitted">
-    <h4>Datos guardados en forma exitosa!</h4>
-    <button (click)="submitted = false" class="btn btn-info">Crear otro</button>
 </div>
-

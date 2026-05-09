@@ -1,0 +1,177 @@
+.full-width-table { width: 100%; }
+
+/* ── Override red header only for this table ─────────────── */
+/*:host ::ng-deep .hh-drag-table .mat-mdc-header-row { 
+  background: linear-gradient(90deg, #37474F 0%, #546E7A 100%) !important;
+}
+
+:host ::ng-deep .hh-drag-table .mat-mdc-header-cell {
+  color: #ffffff !important;
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: none !important;
+} */
+
+/* ── Drag handle column ──────────────────────────────────── */
+.drag-header-cell,
+.drag-cell {
+  width: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  padding: 0 4px !important;
+}
+
+.drag-cursor {
+  cursor: move;
+  color: #90A4AE;
+  font-size: 1.2rem;
+  vertical-align: middle;
+  transition: color 0.2s;
+}
+
+:host ::ng-deep .hh-drag-table .mat-mdc-row:hover .drag-cursor {
+  color: #546E7A;
+}
+
+/* ── Row drag states ─────────────────────────────────────── */
+:host ::ng-deep .hh-drag-table .mat-mdc-row.cdk-drag-preview {
+  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  background: #ffffff;
+  border-radius: 4px;
+  opacity: 0.95;
+}
+
+:host ::ng-deep .hh-drag-table .mat-mdc-row.cdk-drag-placeholder {
+  opacity: 0.25;
+  background: #ECEFF1;
+}
+
+:host ::ng-deep .hh-drag-table .mat-mdc-row.cdk-drag-animating {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+:host ::ng-deep .hh-drag-table.cdk-drop-list-dragging
+  .mat-mdc-row:not(.cdk-drag-placeholder) {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* ── Data cells ──────────────────────────────────────────── */
+.code-text {
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: #37474F;
+  font-weight: 700;
+}
+
+.desc-cell {
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+/* ── No data row ─────────────────────────────────────────── */
+.no-data-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  color: #9E9E9E;
+}
+
+.no-data-icon {
+  font-size: 3rem;
+  width: 48px;
+  height: 48px;
+  color: #BDBDBD;
+}
+
+/* ── Barra de filtros ────────────────────────────────────── */
+.filter-card {
+  margin: 0 0 16px 0;
+  border-radius: 8px;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filter-icon {
+  color: #546E7A;
+  font-size: 1.3rem;
+  width: 20px;
+  height: 20px;
+}
+
+.filter-label {
+  font-weight: 600;
+  color: #546E7A;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.filter-field {
+  width: 160px;
+}
+
+.filter-result {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: #546E7A;
+  background: #ECEFF1;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.result-icon {
+  font-size: 1rem;
+  width: 16px;
+  height: 16px;
+}
+
+/* Control del tamaño del sub titulo */
+.page-header .page-subtitle {
+  font-size: 1.2rem;
+}
+
+/* Elimina el fondo azul/metálico de los encabezados */
+.mat-header-cell {
+  background-color: transparent !important;
+  color: rgba(0, 0, 0, 0.87);
+  font-weight: 1000;
+  font-size: 2rem;
+}
+
+
+/* Elimina el fondo azul/metálico de los encabezados  */
+:host ::ng-deep .hh-drag-table .mat-mdc-header-row {
+  background: #f5f5f5 !important;  /* o el color que desees, ej. transparent */
+  background-image: none !important;
+}
+
+:host ::ng-deep .hh-drag-table .mat-mdc-header-cell {
+  color: rgba(0, 0, 0, 0.87) !important;  /* texto oscuro por defecto */
+  font-weight: 900;
+  text-transform: none;
+}
+
+:host ::ng-deep .mat-mdc-header-cell {
+  font-size: 2rem;
+}

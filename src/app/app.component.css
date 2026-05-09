@@ -1,19 +1,171 @@
-/* Estilos para el logo */
-.logo-header {
-  transition: transform 0.3s ease;
+/* ── Layout base ───────────────────────────────────────────── */
+:host { display: block; height: 100%; }
+
+.sidenav-container { height: 100%; }
+
+/* ── Sidenav drawer ────────────────────────────────────────── */
+.sidenav {
+  width: 264px;
+  background: #ffffff;
+  border-right: none;
+  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.12);
 }
 
-.logo-header:hover {
-  transform: scale(1.05);
+/* Cabecera del drawer */
+.drawer-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  min-height: 64px;
+  background: linear-gradient(135deg, #8E0000 0%, #C62828 100%);
 }
 
-/* Para navbar responsive */
-@media (max-width: 768px) {
-  .logo-header {
-    height: 40px !important;
-  }
-  
-  h1 {
-    font-size: 1.5rem;
-  }
+.drawer-logo {
+  height: 38px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.drawer-brand { display: flex; flex-direction: column; }
+
+.drawer-brand-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 1.5px;
+  line-height: 1.2;
+}
+
+.drawer-brand-sub {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.75);
+  letter-spacing: 0.5px;
+}
+
+/* Usuario en el drawer */
+.drawer-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #FAFAFA;
+}
+
+.drawer-user-icon {
+  font-size: 36px;
+  width: 36px;
+  height: 36px;
+  color: #9E9E9E;
+}
+
+.drawer-user-info { display: flex; flex-direction: column; }
+
+.drawer-user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #212121;
+}
+
+.drawer-user-role {
+  font-size: 0.75rem;
+  color: #757575;
+}
+
+/* Listas de navegación */
+.nav-list { padding-top: 8px; }
+
+.nav-list-bottom {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid #EEEEEE;
+}
+
+/* Item activo */
+.active-nav-item {
+  background-color: rgba(198, 40, 40, 0.10) !important;
+  color: #C62828 !important;
+  border-right: 3px solid #C62828;
+}
+
+.active-nav-item .mat-icon { color: #C62828 !important; }
+
+/* Item logout en sidenav */
+.logout-nav-item { color: #C62828 !important; }
+.logout-nav-item .mat-icon { color: #C62828 !important; }
+
+/* ── Toolbar ────────────────────────────────────────────────── */
+.app-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20);
+}
+
+.toolbar-logo {
+  height: 34px;
+  width: auto;
+  margin-left: 10px;
+  margin-right: 6px;
+}
+
+.toolbar-title {
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+
+.toolbar-spacer { flex: 1 1 auto; }
+
+.toolbar-username {
+  font-size: 0.85rem;
+  opacity: 0.90;
+  margin-right: 4px;
+}
+
+/* ── User menu desplegable ──────────────────────────────────── */
+.user-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #FAFAFA;
+  pointer-events: none;
+  min-width: 200px;
+}
+
+.user-menu-avatar {
+  font-size: 40px;
+  width: 40px;
+  height: 40px;
+  color: #9E9E9E;
+}
+
+.user-menu-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #212121;
+}
+
+.user-menu-role {
+  font-size: 0.75rem;
+  color: #757575;
+}
+
+.menu-logout { color: #C62828 !important; }
+.menu-logout .mat-icon { color: #C62828 !important; }
+
+/* ── Contenido principal ────────────────────────────────────── */
+.main-content {
+  padding: 24px;
+  min-height: calc(100vh - 64px);
+  background: #F5F5F5;
+}
+
+/* ── Responsive ────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .toolbar-username { display: none; }
+  .main-content { padding: 16px; }
 }

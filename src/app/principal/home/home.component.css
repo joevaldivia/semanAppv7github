@@ -1,114 +1,188 @@
-/* Estilos para el Home Component */
-
+/* ── Contenedor base ──────────────────────────────────────── */
 .home-container {
-  min-height: 100vh;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-/* Hero Section */
-.hero-section {
-  background-image: url('/assets/images/hero-background.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  height: 90vh;
-  min-height: 600px;
-  position: relative;
+/* ── Banner de bienvenida ─────────────────────────────────── */
+.welcome-banner {
+  background: linear-gradient(135deg, #8E0000 0%, #C62828 60%, #E53935 100%);
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin-bottom: 32px;
+  color: #ffffff;
 }
 
-.hero-overlay {
-  background: linear-gradient(135deg, rgba(13, 110, 253, 0.85) 0%, rgba(102, 16, 242, 0.85) 100%);
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+.welcome-content {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.hero-content {
-  max-width: 700px;
-  animation: fadeInUp 1s ease-out;
+.welcome-title {
+  margin: 0 0 6px;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.hero-buttons {
-  animation: fadeInUp 1s ease-out 0.3s both;
+.welcome-subtitle {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  opacity: 0.85;
+  line-height: 1.4;
 }
 
-/* Feature Cards */
-.feature-card {
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.30);
+  border-radius: 20px;
+  padding: 4px 12px 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
-.feature-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+.role-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
 }
 
-.feature-icon {
-  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
+.welcome-icon {
+  font-size: 72px;
+  width: 72px;
+  height: 72px;
+  opacity: 0.25;
+  flex-shrink: 0;
+}
+
+/* ── Títulos de sección ───────────────────────────────────── */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #424242;
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #FFCDD2;
+}
+
+.section-title mat-icon { color: #C62828; }
+
+/* ── Grid de cards de acceso rápido ──────────────────────── */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.action-card {
+  cursor: pointer;
+  border-radius: 12px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-top: 3px solid transparent;
+}
+
+.action-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.14) !important;
+  border-top-color: #C62828;
+}
+
+/* Íconos de colores */
+.card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 20px;
+  margin-bottom: 14px;
 }
 
-/* Sección de características */
-.section-title {
-  position: relative;
-  padding-bottom: 15px;
-  margin-bottom: 20px;
+.card-icon mat-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+  color: #ffffff;
 }
 
-.section-title::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80px;
-  height: 3px;
-  background: linear-gradient(to right, #0d6efd, #6610f2);
-  border-radius: 2px;
+.card-icon.red    { background: linear-gradient(135deg, #C62828, #E53935); }
+.card-icon.blue   { background: linear-gradient(135deg, #1565C0, #1E88E5); }
+.card-icon.green  { background: linear-gradient(135deg, #2E7D32, #43A047); }
+.card-icon.orange { background: linear-gradient(135deg, #E65100, #FB8C00); }
+.card-icon.purple { background: linear-gradient(135deg, #4527A0, #7E57C2); }
+
+.card-title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #212121;
 }
 
-/* Animaciones */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.card-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #757575;
+  line-height: 1.5;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .hero-section {
-    height: 70vh;
-    min-height: 500px;
-  }
-  
-  .hero-content h1 {
-    font-size: 2.5rem;
-  }
-  
-  .hero-buttons .btn {
-    display: block;
-    width: 100%;
-    margin-bottom: 15px;
-  }
-  
-  .hero-buttons .btn:last-child {
-    margin-bottom: 0;
-  }
+/* ── Grid de info del sistema ─────────────────────────────── */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.info-card {
+  border-radius: 10px !important;
+}
+
+.info-card p {
+  font-size: 0.875rem;
+  color: #616161;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Avatares de info */
+.info-avatar {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-avatar mat-icon {
+  font-size: 22px;
+  width: 22px;
+  height: 22px;
+  color: #ffffff;
+}
+
+.red-bg   { background: #C62828; }
+.blue-bg  { background: #1565C0; }
+.green-bg { background: #2E7D32; }
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .welcome-banner { padding: 20px; }
+  .welcome-title  { font-size: 1.3rem; }
+  .welcome-icon   { display: none; }
+  .cards-grid     { grid-template-columns: 1fr 1fr; }
+  .info-grid      { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 400px) {
+  .cards-grid { grid-template-columns: 1fr; }
 }

@@ -1,14 +1,112 @@
-<div class="container">
-    <div class="d-flex align-items-center mb-3">
-    <img src="assets/logo_semansac.png" 
-          alt="Logo Semansac" 
-          class="logo-header me-3"
-          style="height: 60px; ">
-    </div>
-  <h2>{{title}}</h2>
-  <hr>
-
-  <app-navbar></app-navbar>
-  
+<!-- ── LOGIN layout (sin toolbar/sidenav) ────────────────── -->
+<ng-container *ngIf="isLoginPage">
   <router-outlet></router-outlet>
-</div>
+</ng-container>
+
+<!-- ── APP layout (toolbar + sidenav + contenido) ───────── -->
+<mat-sidenav-container class="sidenav-container" *ngIf="!isLoginPage">
+
+  <!-- ── SIDENAV ──────────────────────────────────────── -->
+  <mat-sidenav #drawer class="sidenav" mode="over" position="start">
+
+    <!-- Cabecera del drawer con branding SEMANSAC -->
+    <div class="drawer-header">
+      <img src="assets/logo_semansac.png" alt="SEMANSAC"
+           class="drawer-logo" onerror="this.style.display='none'">
+      <div class="drawer-brand">
+        <span class="drawer-brand-name">SEMANSAC</span>
+        <span class="drawer-brand-sub">Sistema MRO</span>
+      </div>
+    </div>
+
+    <!-- Datos del usuario logueado -->
+    <div class="drawer-user" *ngIf="nombreCompleto">
+      <mat-icon class="drawer-user-icon">account_circle</mat-icon>
+      <div class="drawer-user-info">
+        <span class="drawer-user-name">{{ nombreCompleto }}</span>
+        <span class="drawer-user-role">{{ rol | titlecase }}</span>
+      </div>
+    </div>
+
+    <mat-divider></mat-divider>
+
+    <!-- Ítems de navegación -->
+    <mat-nav-list class="nav-list">
+      <a mat-list-item
+         *ngFor="let item of navItems"
+         [routerLink]="item.route"
+         routerLinkActive="active-nav-item"
+         (click)="drawer.close()">
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    </mat-nav-list>
+
+    <mat-divider></mat-divider>
+
+    <!-- Acciones inferiores -->
+    <mat-nav-list class="nav-list-bottom">
+      <a mat-list-item routerLink="/cambiar-password" (click)="drawer.close()">
+        <mat-icon matListItemIcon>lock_reset</mat-icon>
+        <span matListItemTitle>Cambiar contraseña</span>
+      </a>
+      <a mat-list-item class="logout-nav-item" (click)="logout(); drawer.close()">
+        <mat-icon matListItemIcon>logout</mat-icon>
+        <span matListItemTitle>Cerrar sesión</span>
+      </a>
+    </mat-nav-list>
+
+  </mat-sidenav>
+
+  <!-- ── CONTENIDO PRINCIPAL ──────────────────────────── -->
+  <mat-sidenav-content>
+
+    <!-- Toolbar -->
+    <mat-toolbar color="primary" class="app-toolbar">
+      <button mat-icon-button (click)="drawer.toggle()" matTooltip="Menú">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <img src="assets/logo_semansac.png" alt="SEMANSAC"
+           class="toolbar-logo" onerror="this.style.display='none'">
+      <span class="toolbar-title">Sistema MRO</span>
+
+      <span class="toolbar-spacer"></span>
+
+      <!-- Nombre del usuario (desktop) -->
+      <span class="toolbar-username">{{ nombreCompleto }}</span>
+
+      <!-- Menú de usuario -->
+      <button mat-icon-button [matMenuTriggerFor]="userMenu" matTooltip="Mi cuenta">
+        <mat-icon>account_circle</mat-icon>
+      </button>
+
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <!-- Encabezado del menú -->
+        <div class="user-menu-header" (click)="$event.stopPropagation()">
+          <mat-icon class="user-menu-avatar">account_circle</mat-icon>
+          <div>
+            <div class="user-menu-name">{{ nombreCompleto }}</div>
+            <div class="user-menu-role">{{ rol | titlecase }}</div>
+          </div>
+        </div>
+        <mat-divider></mat-divider>
+        <button mat-menu-item routerLink="/cambiar-password">
+          <mat-icon>lock_reset</mat-icon>
+          <span>Cambiar contraseña</span>
+        </button>
+        <mat-divider></mat-divider>
+        <button mat-menu-item class="menu-logout" (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <!-- Área de contenido -->
+    <main class="main-content">
+      <router-outlet></router-outlet>
+    </main>
+
+  </mat-sidenav-content>
+</mat-sidenav-container>

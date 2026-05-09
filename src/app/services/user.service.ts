@@ -28,7 +28,7 @@ export class UserService {
   private usuarioGlobal: User | null = null;
 
   private apiUrl = environment.apiUrl;
-
+  private apiUrlCambio = environment.apiUrlChangePassword
   constructor(private http: HttpClient) {
     // Intentar cargar usuario desde localStorage
     const storedUser = localStorage.getItem('currentUser');
@@ -67,10 +67,12 @@ export class UserService {
   }
 
   changePassword(oldPassword: string, newPassword: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/user/change-password`, {
-      oldPassword,
-      newPassword
-    });
+   const userId = this.getCurrentUser()?.id;  // Obtener el ID del usuario logueado
+  return this.http.post(`${this.apiUrlCambio}/usuarios/change-password`, {
+    userId: userId,
+    oldPassword: oldPassword,
+    newPassword: newPassword
+  });
   }
 
   // ========== NUEVOS MÉTODOS PARA GESTIÓN DE USUARIOS (ADMIN) ==========

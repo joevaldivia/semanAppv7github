@@ -1,81 +1,116 @@
-<div class="container mt-4">
-  
-    <div class="panel-heading">
-        <h3><i class="bi bi-calendar-week text-warning mr-1"></i>Resumen de Horas en el Mes </h3>
+<div class="page-container">
 
-<div class="row mb-3">
-      <div class="col-md-4">
-        <div class="input-group">
-          <label class="input-group-text" for="mesFilter">
-            <i class="bi bi-calendar-month"></i> Filtrar por Mes:
-          </label>
-          <select 
-            class="form-select" 
-            id="mesFilter" 
-            [(ngModel)]="mesSeleccionado"
-            (change)="filtrarPorMes()">
-            <option value="">Todos los meses</option>
-            <option *ngFor="let mes of mesesDisponibles$ | async " [value]="mes">
-              {{ getNombreMes(mes) }}
-            </option>
-          </select>
-          <button 
-            *ngIf="mesSeleccionado" 
-            class="btn btn-outline-secondary" 
-            type="button"
-            (click)="limpiarFiltro()"
-            title="Limpiar filtro">
-            <i class="bi bi-x-circle"></i>
-          </button>
+  <!-- Encabezado -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">bar_chart</mat-icon>
+          <div>
+            <h1 class="page-title">Resumen de Horas Hombre</h1>
+            <p class="page-subtitle">Consolidado mensual por Workshop</p>
+          </div>
         </div>
-        
-        <!-- Información de depuración -->
-        
+
+        <!-- Filtro por mes -->
+        <mat-form-field appearance="outline" class="mes-filter">
+          <mat-label>Filtrar por mes</mat-label>
+          <mat-select [(ngModel)]="mesSeleccionado" (ngModelChange)="filtrarPorMes()">
+            <mat-option value="">Todos los meses</mat-option>
+            <mat-option *ngFor="let mes of mesesDisponibles$ | async" [value]="mes">
+              {{ getNombreMes(mes) }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>calendar_month</mat-icon>
+        </mat-form-field>
+
+        <button mat-icon-button *ngIf="mesSeleccionado"
+                (click)="limpiarFiltro()"
+                matTooltip="Limpiar filtro"
+                color="warn">
+          <mat-icon>filter_alt_off</mat-icon>
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Tabla -->
+  <mat-card class="table-card mat-elevation-z2">
+    <div class="table-overflow">
+      <mat-table [dataSource]="(resumenHorasFiltradas$ | async) ?? []"
+                 class="full-width-table hh-drag-table mat-elevation-z8">
+
+        <!-- Workshop -->
+        <ng-container matColumnDef="workshop">
+          <mat-header-cell *matHeaderCellDef>Workshop</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <strong>{{ row.workshop }}</strong>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Nº Mecánicos -->
+        <ng-container matColumnDef="num_mecanicos">
+          <mat-header-cell *matHeaderCellDef># Mecánicos</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">
+            <span class="num-badge num-neutral">{{ row.num_mecanicos }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- H-Available -->
+        <ng-container matColumnDef="h_available">
+          <mat-header-cell *matHeaderCellDef>H-Available</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">{{ row.h_available }}</mat-cell>
+        </ng-container>
+
+        <!-- H-Estimated -->
+        <ng-container matColumnDef="h_estimated">
+          <mat-header-cell *matHeaderCellDef>H-Estimated</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">{{ row.h_estimated }}</mat-cell>
+        </ng-container>
+
+        <!-- H-Real -->
+        <ng-container matColumnDef="h_real">
+          <mat-header-cell *matHeaderCellDef>H-Real</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">{{ row.h_real }}</mat-cell>
+        </ng-container>
+
+        <!-- % Ocupación -->
+        <ng-container matColumnDef="porcentaje_ocupacion">
+          <mat-header-cell *matHeaderCellDef>% Ocupación</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">
+            <span class="num-badge" [ngClass]="getPctClass(row.porcentaje_ocupacion)">
+              {{ row.porcentaje_desviacion }}
+            </span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- % Desviación -->
+        <ng-container matColumnDef="porcentaje_desviacion">
+          <mat-header-cell *matHeaderCellDef>% Desviación</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">
+            {{ row.total_ordenes }}
+          </mat-cell>
+        </ng-container>
+
+        <!-- Mes -->
+        <ng-container matColumnDef="mes">
+          <mat-header-cell *matHeaderCellDef>Mes</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <span class="status-chip chip-progress">{{ getNombreMes(row.mes) }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+        <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row>
+
+      </mat-table>
+
+      <div *ngIf="(resumenHorasFiltradas$ | async)?.length === 0" class="no-data-row">
+        <mat-icon class="no-data-icon">bar_chart</mat-icon>
+        <p>No se encontraron registros para el período seleccionado</p>
       </div>
 
+    </div>
+  </mat-card>
 
-    </div>
-    <div class="panel-body">
-        <table class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    
-                    <th><i class="bi bi-gear-fill text-secondary mr-1"></i>Workshop</th>
-                    <th># Mechanics</th>
-                    <th>H-Available</th>
-                    <th>H-Estimated</th>
-                    <th>H-Real</th>
-                    <th>%Ocupation</th>
-                    <th>%Desviation</th>
-                    <th>Mes</th>
-                                        
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let resumenhoras of resumenHorasFiltradas$ | async">
-                    
-                    <td>{{resumenhoras.workshop}}</td>
-                    <td>{{resumenhoras.num_mecanicos}}</td>
-                    <td>{{resumenhoras.h_available}}</td>
-                    <td>{{resumenhoras.h_estimated}}</td>
-                    <td>{{resumenhoras.porcentaje_ocupacion}}</td>
-                    <td>{{resumenhoras.porcentaje_desviacion}}</td>
-                    <td>{{resumenhoras.total_ordenes}}</td>
-                    <td>{{resumenhoras.mes}}</td>
-                    
-                    
-                    <td>
-                        <button class="btn btn-warning btn-sm me-1"
-                         [routerLink]="['/edit', resumenhoras.id]"
-                         title="Detalle">
-                         <i class="bi bi-pencil-square"></i>
-                        </button>
-                    </td>
-                    
-                    
-                </tr>
-            </tbody>
-        </table>
-    </div>
 </div>
-

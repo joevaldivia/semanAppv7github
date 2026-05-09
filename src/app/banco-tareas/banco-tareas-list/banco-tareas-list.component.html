@@ -1,178 +1,191 @@
-<div class="container mt-4">
-  
-    <div class="panel-heading">
-        <h3><i class="bi bi-clipboard-check text-success mr-1"></i>Banco Tareas MRO </h3>
-    </div>
-    <div class="panel-body">
-        <table class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    
-                    <th><i class="bi bi-list-task text-primary me-1"></i>Work Order</th>
-                     <th>Descripcion Work Order</th>
-                   
-                    <th>Horas Programadas</th>
-                    <th>Pct Factor</th>
-                    <th>Estado</th>
-                    
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let bancotarea of bancotareas | async">
-                    
-                    <td>{{bancotarea.codigo}}</td>
-                    <td>{{bancotarea.descTarea}}</td>
-                    
-                    <td>{{bancotarea.horasProgramadas}}</td>
-                    <td>{{bancotarea.pctFactor}}</td>
-                    <td>{{bancotarea.estado}}</td>
-                    
-                    
-                    <td>
-                        <button class="btn btn-danger btn-sm me-1"
-                        (click)="deleteBancoTareas(bancotarea.id)" title="Eliminar">
-                        <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
+<div class="page-container">
 
-                    <!-- Botón para ver Task Codes -->
-                     <td>
-                         <button class="btn btn-secondary btn-sm me-1"
-                           (click)="verTaskCodes(bancotarea.codigo, bancotarea.descTarea)"
-                           title="Ver Task Codes">
-                          <i class="bi bi-eye"></i> Task Codes
-                          </button>
-                    </td>
-                     <td>
-                        <button class="btn btn-warning btn-sm me-1"
-                         [routerLink]="['/edit', bancotarea.id]"
-                         title="Editar">
-                         <i class="bi bi-pencil-square"></i>
-                        </button>
-                    </td>
-                    
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- Modal para mostrar Task Codes -->
-<div class="modal fade" 
-     [class.show]="showModal" 
-     [style.display]="showModal ? 'block' : 'none'"
-     tabindex="-1"
-     role="dialog"
-     aria-labelledby="taskCodesModalLabel"
-     aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title" id="taskCodesModalLabel">
-          <i class="bi bi-list-task me-2"></i>
-          {{modalTitle}}
-        </h5>
-        <button type="button" 
-                class="btn-close btn-close-white" 
-                (click)="cerrarModal()"
-                aria-label="Close"></button>
-      </div>
-      
-      <div class="modal-body">
-        <!-- Loading spinner -->
-        <div *ngIf="loadingTaskCodes" class="text-center py-5">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Cargando task codes...</span>
-          </div>
-          <p class="mt-2">Cargando task codes...</p>
-        </div>
-        
-        <!-- Tabla de task codes -->
-        <div *ngIf="!loadingTaskCodes">
-          <div *ngIf="taskCodesData.length === 0" class="alert alert-info">
-            <i class="bi bi-info-circle me-2"></i>
-            No se encontraron task codes para esta work order.
-          </div>
-          
-          <div *ngIf="taskCodesData.length > 0">
-            <p class="text-muted mb-3">
-              <i class="bi bi-info-circle me-1"></i>
-              Se encontraron <strong>{{taskCodesData.length}}</strong> task codes asociados.
-            </p>
-            
-            <div class="table-responsive">
-              <table class="table table-hover table-sm">
-                <thead class="table-light">
-                  <tr>
-                    <th><i class="bi bi-tag-fill text-primary me-1"></i>Task Code</th>
-                    <th><i class="bi bi-card-text text-info me-1"></i>Descripción</th>
-                    <th><i class="bi bi-gear-fill text-secondary me-1"></i>Workshop</th>
-                    <th><i class="bi bi-clock-fill text-warning me-1"></i>Horas Programadas</th>
-                    <th><i class="bi bi-flag-fill text-success me-1"></i>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let task of taskCodesData; let i = index">
-                    <td>
-                      <span class="badge bg-primary">
-                        <i class="bi bi-tag me-1"></i>
-                        {{task.taskCode}}
-                      </span>
-                    </td>
-                    <td>{{task.descripcion}}</td>
-                    <td>
-                      <span class="badge bg-secondary">
-                        <i class="bi bi-building me-1"></i>
-                        {{task.workshop}}
-                      </span>
-                    </td>
-                    <td class="text-center">
-                      <span class="badge bg-warning text-dark">
-                        <i class="bi bi-clock me-1"></i>
-                        {{task.horasProgramadas}}
-                      </span>
-                    </td>
-                    <td>
-                      <span class="badge" 
-                            [ngClass]="{
-                              'bg-success': task.estado === 'Activo',
-                              'bg-warning text-dark': task.estado === 'Pendiente',
-                              'bg-info': task.estado === 'En Progreso',
-                              'bg-danger': task.estado === 'Cancelado'
-                            }">
-                        {{task.estado}}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+  <!-- Encabezado -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">assignment</mat-icon>
+          <div>
+            <h1 class="page-title">Banco de Tareas MRO</h1>
+            <p class="page-subtitle">Catálogo de Work Orders y Task Codes</p>
           </div>
         </div>
       </div>
-      
-      <div class="modal-footer">
-        <button type="button" 
-                class="btn btn-secondary" 
-                (click)="cerrarModal()">
-          <i class="bi bi-x-circle me-1"></i>
-          Cerrar
-        </button>
-        <button type="button" 
-                class="btn btn-primary"
-                (click)="verTaskCodes(selectedWorkOrder, '')"
-                *ngIf="!loadingTaskCodes">
-          <i class="bi bi-arrow-clockwise me-1"></i>
-          Actualizar
-        </button>
-      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Tabla principal -->
+  <mat-card class="table-card mat-elevation-z2">
+    <div class="table-overflow">
+      <table mat-table [dataSource]="bancotareas" class="full-width-table">
+
+        <!-- Código / Work Order -->
+        <ng-container matColumnDef="codigo">
+          <th mat-header-cell *matHeaderCellDef>Work Order</th>
+          <td mat-cell *matCellDef="let row">
+            <strong class="code-text">{{ row.codigo }}</strong>
+          </td>
+        </ng-container>
+
+        <!-- Descripción -->
+        <ng-container matColumnDef="descTarea">
+          <th mat-header-cell *matHeaderCellDef>Descripción</th>
+          <td mat-cell *matCellDef="let row" class="desc-cell">{{ row.descTarea }}</td>
+        </ng-container>
+
+        <!-- Horas Programadas -->
+        <ng-container matColumnDef="horasProgramadas">
+          <th mat-header-cell *matHeaderCellDef>H. Programadas</th>
+          <td mat-cell *matCellDef="let row" class="text-center">
+            <span class="num-badge num-neutral">{{ row.horasProgramadas }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Pct Factor -->
+        <ng-container matColumnDef="pctFactor">
+          <th mat-header-cell *matHeaderCellDef>Pct Factor</th>
+          <td mat-cell *matCellDef="let row" class="text-center">{{ row.pctFactor }}</td>
+        </ng-container>
+
+        <!-- Estado -->
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status-chip" [ngClass]="getStatusClass(row.estado)">
+              {{ row.estado }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Acciones -->
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef>Acciones</th>
+          <td mat-cell *matCellDef="let row" class="actions-cell">
+            <button mat-icon-button color="primary"
+                    (click)="verTaskCodes(row.codigo, row.descTarea)"
+                    matTooltip="Ver Task Codes">
+              <mat-icon>list_alt</mat-icon>
+            </button>
+            <button mat-icon-button color="warn"
+                    (click)="deleteBancoTareas(row.id)"
+                    matTooltip="Eliminar">
+              <mat-icon>delete</mat-icon>
+            </button>
+            <button mat-icon-button
+                    [routerLink]="['/edit', row.id]"
+                    matTooltip="Editar">
+              <mat-icon>edit</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td [attr.colspan]="displayedColumns.length" class="no-data-row">
+            <mat-icon class="no-data-icon">assignment_outlined</mat-icon>
+            <p>No se encontraron tareas en el banco</p>
+          </td>
+        </tr>
+      </table>
     </div>
-  </div>
+  </mat-card>
+
 </div>
 
-<!-- Backdrop del modal -->
-<div class="modal-backdrop fade" 
-     [class.show]="showModal" 
-     [style.display]="showModal ? 'block' : 'none'"
-     (click)="cerrarModal()">
+<!-- ── Diálogo de Task Codes ─────────────────────────────── -->
+<div class="mat-dialog-overlay" *ngIf="showModal" (click)="cerrarModal()">
+  <mat-card class="mat-dialog-panel mat-elevation-z16" (click)="$event.stopPropagation()">
+
+    <!-- Cabecera del diálogo -->
+    <div class="mat-dialog-header">
+      <h3>
+        <mat-icon>list_alt</mat-icon>
+        Task Codes — {{ modalTitle }}
+      </h3>
+      <button mat-icon-button (click)="cerrarModal()" style="color:#fff">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Cuerpo -->
+    <div class="mat-dialog-body">
+
+      <!-- Loading -->
+      <div *ngIf="loadingTaskCodes" class="loading-center">
+        <mat-spinner diameter="48" color="primary"></mat-spinner>
+        <p class="text-muted">Cargando task codes...</p>
+      </div>
+
+      <!-- Sin datos -->
+      <div *ngIf="!loadingTaskCodes && taskCodesData.length === 0" class="no-data-row">
+        <mat-icon class="no-data-icon">info_outline</mat-icon>
+        <p>No se encontraron task codes para esta Work Order</p>
+      </div>
+
+      <!-- Tabla de task codes -->
+      <ng-container *ngIf="!loadingTaskCodes && taskCodesData.length > 0">
+        <p class="text-muted">
+          <strong>{{ taskCodesData.length }}</strong> task code(s) encontrados
+        </p>
+        <div class="table-overflow">
+          <table mat-table [dataSource]="taskCodesData" class="full-width-table">
+
+            <ng-container matColumnDef="taskCode">
+              <th mat-header-cell *matHeaderCellDef>Task Code</th>
+              <td mat-cell *matCellDef="let t">
+                <strong class="code-text">{{ t.taskCode }}</strong>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="descripcion">
+              <th mat-header-cell *matHeaderCellDef>Descripción</th>
+              <td mat-cell *matCellDef="let t" class="desc-cell">{{ t.descripcion }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="workshop">
+              <th mat-header-cell *matHeaderCellDef>Workshop</th>
+              <td mat-cell *matCellDef="let t">
+                <span class="status-chip chip-default">{{ t.workshop }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="horasProgramadas">
+              <th mat-header-cell *matHeaderCellDef>H. Program.</th>
+              <td mat-cell *matCellDef="let t" class="text-center">
+                <span class="num-badge num-neutral">{{ t.horasProgramadas }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="estado">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let t">
+                <span class="status-chip" [ngClass]="getStatusClass(t.estado)">
+                  {{ t.estado }}
+                </span>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="taskCodesColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: taskCodesColumns;"></tr>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Pie del diálogo -->
+    <div class="mat-dialog-footer">
+      <button mat-stroked-button (click)="cerrarModal()">
+        <mat-icon>close</mat-icon> Cerrar
+      </button>
+      <button mat-raised-button color="primary"
+              *ngIf="!loadingTaskCodes"
+              (click)="verTaskCodes(selectedWorkOrder, '')">
+        <mat-icon>refresh</mat-icon> Actualizar
+      </button>
+    </div>
+
+  </mat-card>
 </div>

@@ -1,0 +1,21 @@
+.full-width-table { width: 100%; }
+
+.mes-filter {
+  min-width: 200px;
+}
+
+/* Elimina el fondo rojo de los encabezados para esta tabla */
+:host ::ng-deep .hh-drag-table .mat-mdc-header-row {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+}
+
+:host ::ng-deep .hh-drag-table .mat-mdc-header-cell {
+  color: rgba(0, 0, 0, 0.87) !important;
+  font-weight: 900;
+  text-transform: none;
+}
+
+:host ::ng-deep .mat-mdc-header-cell {
+  font-size: 2rem;
+}

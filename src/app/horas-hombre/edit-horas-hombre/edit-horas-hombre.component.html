@@ -1,110 +1,179 @@
-<div class="container mt-4">
-  <h3>Editar Horas Hombre</h3>
-  
-  <!-- Mostrar loading -->
-  <div *ngIf="loading" class="alert alert-info">
-    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-    Cargando datos...
+<div class="page-container">
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p class="loading-text">Cargando datos...</p>
   </div>
-  
-  <!-- Formulario -->
-  <div *ngIf="!loading && horashombres.id > 0">
-    <form #horashombreForm="ngForm" (ngSubmit)="onSubmit()">
-      
-      <!-- Campo codigoTara -->
-      <div class="form-group mb-3">
-        <label for="codigoTarea">Codigo</label>
-        <input type="text" class="form-control" id="codigoTarea" 
-               required [(ngModel)]="horashombres.codigoTarea" name="codigoTara">
-      </div>
 
-      <!-- Campo descTrabajo -->
-      <div class="form-group mb-3">
-        <label for="descTrabajo">Descripcion</label>
-        <input type="text" class="form-control" id="descTrabajo" 
-               required [(ngModel)]="horashombres.descTrabajo" name="descTrabajo">
-      </div>
-
-      <!-- Campo desviacionHoras -->
-      <div class="form-group mb-3">
-        <label for="desviacionHoras">Descripcion</label>
-        <input type="text" class="form-control" id="desviacionHoras" 
-               required [(ngModel)]="horashombres.desviacionHoras" name="desviacionHoras">
-      </div>
-
-      <!-- Campo estadoTarea -->
-      <div class="form-group mb-3">
-        <label for="estadoTarea">Nombres</label>
-        <input type="text" class="form-control" id="estadoTarea" 
-               required [(ngModel)]="horashombres.estadoTarea" name="estadoTarea">
-      </div>
-
-      <!-- Campo fechaRegistro -->
-      <div class="form-group mb-3">
-        <label for="fechaRegistro">Fecha de Registro</label>
-        <input type="text" class="form-control" id="fechaRegistro" 
-               required [(ngModel)]="horashombres.fechaRegistro" name="fechaRegistro">
-      </div>
-
-      <!-- Campo fechaTrabajo -->
-      <div class="form-group mb-3">
-        <label for="fechaTrabajo">Fecha de Trabajo</label>
-        <input type="fechaTrabajo" class="form-control" id="fechaTrabajo" 
-               required [(ngModel)]="horashombres.fechaTrabajo" name="fechaTrabajo">
-      </div>
-
-      <!-- Campo horasProgramadas -->
-      <div class="form-group mb-3">
-        <label for="horasProgramadas">Horas Programadas</label>
-        <input type="text" class="form-control" id="horasProgramadas" 
-               required [(ngModel)]="horashombres.horasProgramadas" name="horasProgramadas">
-      </div>
-
-      <!-- Campo horasReales -->
-      <div class="form-group mb-3">
-        <label for="horasReales">Horas Reales</label>
-        <input type="date" class="form-control" id="horasReales" 
-               required [(ngModel)]="horashombres.horasReales" name="horasReales">
-      </div>
-
-      <!-- Campo observaciones -->
-      <div class="form-group mb-3">
-        <label for="observaciones">Teléfono</label>
-        <input type="text" class="form-control" id="observaciones" 
-               required [(ngModel)]="horashombres.observaciones" name="observaciones">
-      </div>
-
-      <!-- Campo personaMro -->
-      <div class="form-group mb-3">
-        <label for="personaMro">Persona</label>
-        <input type="text" class="form-control" id="personaMro" 
-               required [(ngModel)]="horashombres.personaMro" name="personaMro">
-      </div>
-
-      <!-- Botones -->
-      <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary" [disabled]="loading">
-          <span *ngIf="!loading">Actualizar</span>
-          <span *ngIf="loading">
-            <span class="spinner-border spinner-border-sm me-1"></span>
-            Actualizando...
-          </span>
-        </button>
-        <button type="button" class="btn btn-secondary" 
-                routerLink="/horashombre" [disabled]="loading">
-          Cancelar
+  <!-- Registro no encontrado -->
+  <mat-card *ngIf="!loading && horashombres.id === 0" class="not-found-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="not-found-body">
+        <mat-icon class="not-found-icon">schedule</mat-icon>
+        <p>No se encontró el registro solicitado.</p>
+        <button mat-stroked-button routerLink="/horashombre">
+          <mat-icon>arrow_back</mat-icon> Volver a la lista
         </button>
       </div>
+    </mat-card-content>
+  </mat-card>
 
-    </form>
-  </div>
+  <ng-container *ngIf="!loading && horashombres.id > 0">
 
-  <!-- Mensaje si no se encontró el registro -->
-  <div *ngIf="!loading && horashombres.id === 0" class="alert alert-warning">
-    No se encontró el registro solicitado.
-    <a routerLink="/personal" class="btn btn-sm btn-outline-warning ms-2">
-      Volver a la lista
-    </a>
-  </div>
+    <!-- Encabezado -->
+    <mat-card class="page-header-card mat-elevation-z2">
+      <mat-card-content>
+        <div class="page-header">
+          <div class="page-header-info">
+            <mat-icon class="page-icon">edit_calendar</mat-icon>
+            <div>
+              <h1 class="page-title">Editar Horas Hombre</h1>
+              <p class="page-subtitle">Modificar registro de horas trabajadas</p>
+            </div>
+          </div>
+          <button mat-stroked-button routerLink="/horashombre">
+            <mat-icon>arrow_back</mat-icon> Volver a lista
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Formulario -->
+    <mat-card class="form-card mat-elevation-z2">
+      <form #horashombreForm="ngForm" (ngSubmit)="onSubmit()">
+
+        <!-- ════ SECCIÓN 1: Work Order ════════════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>work</mat-icon> Identificación de la Orden
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Código de Tarea (Work Order)</mat-label>
+              <input matInput name="codigoTarea" [(ngModel)]="horashombres.codigoTarea" required
+                     placeholder="Ej: WO-0001-001">
+              <mat-icon matSuffix>tag</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Descripción del Trabajo</mat-label>
+              <input matInput name="descTrabajo" [(ngModel)]="horashombres.descTrabajo"
+                     placeholder="Descripción de la orden">
+              <mat-icon matSuffix>description</mat-icon>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 2: Personal ══════════════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>person</mat-icon> Personal Asignado
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Persona MRO</mat-label>
+              <input matInput name="personaMro" [(ngModel)]="horashombres.personaMro">
+              <mat-icon matSuffix>badge</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Workshop</mat-label>
+              <input matInput name="workshop" [(ngModel)]="horashombres.workshop" readonly>
+              <mat-icon matSuffix>engineering</mat-icon>
+              <mat-hint>Asignado automáticamente</mat-hint>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 3: Horas y Estado ═══════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>timer</mat-icon> Registro de Horas
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-3">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Horas Programadas</mat-label>
+              <input matInput type="number" name="horasProgramadas"
+                     [(ngModel)]="horashombres.horasProgramadas" readonly step="0.1" min="0">
+              <mat-icon matSuffix>schedule</mat-icon>
+              <mat-hint>Calculado automáticamente</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Horas Reales *</mat-label>
+              <input matInput type="number" name="horasReales"
+                     [(ngModel)]="horashombres.horasReales" required step="0.1" min="0"
+                     placeholder="Ej: 3.5">
+              <mat-icon matSuffix>timer</mat-icon>
+              <mat-hint>Puede usar decimales</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Estado de la Tarea</mat-label>
+              <mat-select name="estadoTarea" [(ngModel)]="horashombres.estadoTarea">
+                <mat-option value="PENDIENTE">PENDIENTE</mat-option>
+                <mat-option value="EN PROGRESO">EN PROGRESO</mat-option>
+                <mat-option value="COMPLETADO">COMPLETADO</mat-option>
+                <mat-option value="CANCELADO">CANCELADO</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Desviación de Horas</mat-label>
+              <input matInput type="number" name="desviacionHoras"
+                     [(ngModel)]="horashombres.desviacionHoras" readonly step="0.1">
+              <mat-icon matSuffix>bar_chart</mat-icon>
+              <mat-hint>Calculado automáticamente</mat-hint>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 4: Fechas y Observaciones ═══════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>calendar_today</mat-icon> Fechas y Observaciones
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Fecha de Trabajo</mat-label>
+              <input matInput type="date" name="fechaTrabajo" [(ngModel)]="horashombres.fechaTrabajo">
+              <mat-icon matSuffix>event</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Fecha de Registro</mat-label>
+              <input matInput name="fechaRegistro" [(ngModel)]="horashombres.fechaRegistro" readonly>
+              <mat-icon matSuffix>lock_clock</mat-icon>
+              <mat-hint>Generado automáticamente</mat-hint>
+            </mat-form-field>
+          </div>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Observaciones</mat-label>
+            <textarea matInput name="observaciones" [(ngModel)]="horashombres.observaciones"
+                      rows="3" placeholder="Ingrese observaciones adicionales...">
+            </textarea>
+            <mat-icon matSuffix>comment</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <!-- ════ BOTONES ══════════════════════════════════════ -->
+        <mat-divider></mat-divider>
+        <div class="form-actions">
+          <button mat-stroked-button type="button" routerLink="/horashombre">
+            <mat-icon>arrow_back</mat-icon> Cancelar
+          </button>
+          <button mat-raised-button color="primary" type="submit"
+                  [disabled]="horashombreForm.invalid || loading">
+            <mat-spinner *ngIf="loading" diameter="20" class="btn-spinner"></mat-spinner>
+            <mat-icon *ngIf="!loading">save</mat-icon>
+            {{ loading ? 'Guardando...' : 'Actualizar' }}
+          </button>
+        </div>
+
+      </form>
+    </mat-card>
+
+  </ng-container>
+
 </div>
-

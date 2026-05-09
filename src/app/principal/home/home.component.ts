@@ -1,140 +1,66 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common'; // 
-import { FormsModule } from '@angular/forms';
-import { User, UserService } from '../../services/user.service';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { Router } from '@angular/router';
+
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+
+import { User, UserService } from '../../services/user.service';
 import { UserContextService } from '../../services/user-context.service';
+
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    RouterLink,
+    MatCardModule,
+    MatIconModule,
+    MatButtonModule,
+  ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
-export class HomeComponent {
-
-   // Datos del usuario
+export class HomeComponent implements OnInit, OnDestroy {
   usuario: User | null = null;
-  nombreCompleto: string = '';
-  dni: string = '';
-  rol: string = '';
-  
-  // Para suscripciones
-  private userSubscription: Subscription | undefined;
-  
-  // Información adicional del usuario (para demostración)
-  userInfo: any = {
-    ultimoAcceso: '',
-    fechaRegistro: '',
-    email: ''
-  };
+  nombreCompleto = '';
+  dni = '';
+  rol = '';
+
+  private userSub: Subscription | undefined;
 
   constructor(
     private userService: UserService,
-    private userContextService: UserContextService,
-    private router: Router
+    private userContextService: UserContextService
   ) {}
-  
+
   ngOnInit(): void {
-    // Suscribirse a cambios del usuario
-    this.userSubscription = this.userService.currentUser$.subscribe(user => {
+    this.userSub = this.userService.currentUser$.subscribe(user => {
       this.usuario = user;
-      
       if (user) {
-        // Cargar datos del usuario
-        this.loadUserData(user);
-        
-        // Actualizar cache en el servicio de contexto
+        this.nombreCompleto = this.userService.getFullName();
+        this.dni = user.dni || '';
+        this.rol = user.rol || '';
         this.userContextService.refreshCache();
-        
-        // Guardar datos en localStorage para otros componentes
-        this.saveUserDataForOtherComponents();
-      } else {
-        // Si no hay usuario, redirigir al login
-        this.router.navigate(['/login']);
+        this.persistUserLocals(user);
       }
     });
   }
 
   ngOnDestroy(): void {
-    // Desuscribirse para evitar memory leaks
-    if (this.userSubscription) {
-      this.userSubscription.unsubscribe();
-    }
+    this.userSub?.unsubscribe();
   }
 
-  // Cargar datos del usuario
-  private loadUserData(user: User): void {
-    this.nombreCompleto = this.userService.getFullName();
-    this.dni = user.dni || 'No registrado';
-    this.rol = user.rol || 'usuario';
-    
-    this.userInfo = {
-      ultimoAcceso: user.ultimo_acceso ? 
-        new Date(user.ultimo_acceso).toLocaleString('es-ES') : 'Nunca',
-      fechaRegistro: user.fecha_registro ? 
-        new Date(user.fecha_registro).toLocaleDateString('es-ES') : 'No disponible',
-      email: user.email
-    };
-  }
-
-  // Guardar datos para otros componentes
-  private saveUserDataForOtherComponents(): void {
-    if (this.usuario) {
-      // Guardar datos específicos para consultas
-      localStorage.setItem('user_dni', this.usuario.dni || '');
-      localStorage.setItem('user_id', this.usuario.id.toString());
-      localStorage.setItem('user_nombre', this.usuario.nombre);
-      localStorage.setItem('user_apellido', this.usuario.apellido);
-      
-      // Guardar en el servicio de contexto
-      this.userService.saveUserData('fullInfo', {
-        dni: this.usuario.dni,
-        nombre: this.usuario.nombre,
-        apellido: this.usuario.apellido,
-        rol: this.usuario.rol
-      });
-    }
-  }
-
-  // Método para obtener datos del usuario (para usar en otros métodos)
-  getUserDataForQuery(): any {
-    return {
-      dni: this.dni,
-      nombre: this.usuario?.nombre || '',
-      apellido: this.usuario?.apellido || '',
-      id: this.usuario?.id || null
-    };
-  }
-
-  // Ejemplo: Método que usa los datos del usuario en una consulta
-  realizarConsultaConUsuario(): void {
-    const userData = this.getUserDataForQuery();
-    
-    console.log('Realizando consulta para usuario:', {
-      dni: userData.dni,
-      nombreCompleto: `${userData.nombre} ${userData.apellido}`,
-      timestamp: new Date().toISOString()
+  private persistUserLocals(user: User): void {
+    localStorage.setItem('user_dni', user.dni || '');
+    localStorage.setItem('user_id', user.id.toString());
+    localStorage.setItem('user_nombre', user.nombre);
+    localStorage.setItem('user_apellido', user.apellido);
+    this.userService.saveUserData('fullInfo', {
+      dni: user.dni, nombre: user.nombre,
+      apellido: user.apellido, rol: user.rol
     });
-    
-    // Aquí iría tu lógica de consulta real
-    // Ejemplo: this.someService.getDataByUser(userData.dni);
   }
-
-  logout(): void {
-    // Limpiar datos
-    this.userService.clearCurrentUser();
-    this.userContextService.clearCache();
-    
-    // Limpiar localStorage específico
-    localStorage.removeItem('user_dni');
-    localStorage.removeItem('user_id');
-    localStorage.removeItem('user_nombre');
-    localStorage.removeItem('user_apellido');
-    
-    // Redirigir al login
-    this.router.navigate(['/login']);
-  }
-
 }

@@ -1,34 +1,56 @@
-/* Estilos personalizados para el navbar */
+/* Estilos base tipo GitHub */
+:root {
+  --github-bg: #ffffff;
+  --github-header-bg: #f6f8fa;
+  --github-border: #d0d7de;
+  --github-text: #24292f;
+  --github-text-secondary: #57606a;
+  --github-link: #0969da;
+  --github-link-hover: #1f7bc9;
+}
+
+/* Navbar */
+.navbar {
+  background-color: var(--github-header-bg) !important;
+  border-bottom: 1px solid var(--github-border);
+  padding: 0.5rem 0;
+}
+
 .navbar-brand {
+  font-size: 1.1rem;
   font-weight: 600;
-  font-size: 1.2rem;
+  color: var(--github-text) !important;
+  transition: opacity 0.2s;
+}
+.navbar-brand:hover {
+  opacity: 0.8;
 }
 
-.nav-link {
+.navbar-nav .nav-link {
+  color: var(--github-text) !important;
   font-weight: 500;
-  transition: all 0.3s ease;
-  border-radius: 5px;
-  margin: 0 2px;
-  padding: 8px 15px !important;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.75rem;
+  transition: color 0.2s, background 0.2s;
+  border-radius: 6px;
 }
 
-.nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
+.navbar-nav .nav-link:hover {
+  color: var(--github-link) !important;
+  background-color: rgba(9, 105, 218, 0.05);
 }
 
-.nav-link.active {
-  background-color: rgba(13, 110, 253, 0.9);
-  color: white !important;
+.navbar-nav .nav-link.active {
+  color: var(--github-link) !important;
+  font-weight: 600;
 }
 
-/* Responsive */
+/* Ajustes responsivos */
 @media (max-width: 992px) {
   .navbar-nav {
-    margin-top: 15px;
+    margin-top: 1rem;
   }
-  
-  .nav-link {
-    margin: 2px 0;
+  .navbar-nav .nav-link {
+    padding: 0.5rem 0;
   }
 }

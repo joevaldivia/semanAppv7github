@@ -1,0 +1,416 @@
+<div class="page-container">
+
+  <!-- ── Encabezado ─────────────────────────────────────────────────────────── -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">monitor_heart</mat-icon>
+          <div>
+            <h1 class="page-title">Reporte Detallado de Horas Hombre</h1>
+            <p class="page-subtitle">
+              Por Work Order · Técnico · Período &nbsp;|&nbsp;
+              Indicador de Fatiga conforme EASA Part-145 / IATA FRMS / ICAO Doc 9966
+            </p>
+          </div>
+        </div>
+        <button mat-stroked-button (click)="reloadData()" [disabled]="cargando">
+          <mat-icon>refresh</mat-icon> Actualizar
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Filtros ─────────────────────────────────────────────────────────────── -->
+  <mat-card class="filter-card mat-elevation-z1">
+    <mat-card-content>
+      <div class="filter-row">
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Año</mat-label>
+          <mat-select [(ngModel)]="selectedAnio" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">Todos</mat-option>
+            <mat-option *ngFor="let a of anios" [value]="a">{{ a }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>calendar_today</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Mes</mat-label>
+          <mat-select [(ngModel)]="selectedMes" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">Todos</mat-option>
+            <mat-option *ngFor="let m of meses" [value]="m.valor">{{ m.nombre }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>date_range</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Técnico</mat-label>
+          <mat-select [(ngModel)]="selectedTecnico" (ngModelChange)="applyFilter()">
+            <mat-option value="">Todos</mat-option>
+            <mat-option *ngFor="let t of tecnicos" [value]="t">{{ t }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>engineering</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Work Order</mat-label>
+          <mat-select [(ngModel)]="selectedWorkOrder" (ngModelChange)="applyFilter()">
+            <mat-option value="">Todas</mat-option>
+            <mat-option *ngFor="let wo of workOrders" [value]="wo">{{ wo }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>assignment</mat-icon>
+        </mat-form-field>
+
+        <button mat-stroked-button color="warn"
+                *ngIf="filtroActivo"
+                (click)="clearFilter()"
+                matTooltip="Limpiar todos los filtros">
+          <mat-icon>filter_alt_off</mat-icon> Limpiar
+        </button>
+
+      </div>
+
+      <!-- Período activo -->
+      <div class="periodo-activo" *ngIf="selectedAnio || selectedMes">
+        <mat-icon>event</mat-icon>
+        <span>
+          Período:
+          <strong>{{ selectedMes ? getNombreMes(selectedMes) : 'Todos los meses' }}</strong>
+          {{ selectedAnio ? selectedAnio : '' }}
+          &nbsp;·&nbsp; Horas disponibles por técnico:
+          <strong>{{ calcularHorasDisponibles() }}h</strong>
+          ({{ calcularHorasDisponibles() / HORAS_DIA_NORMAL | number:'1.0-0' }} días hábiles × {{ HORAS_DIA_NORMAL }}h)
+        </span>
+      </div>
+
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── KPI Cards ───────────────────────────────────────────────────────────── -->
+  <div class="kpi-grid">
+
+    <mat-card class="kpi-card mat-elevation-z2">
+      <mat-card-content>
+        <div class="kpi-inner">
+          <div class="kpi-icon kpi-blue"><mat-icon>list_alt</mat-icon></div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ kpiTotalRegistros }}</span>
+            <span class="kpi-label">Registros</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="kpi-card mat-elevation-z2">
+      <mat-card-content>
+        <div class="kpi-inner">
+          <div class="kpi-icon kpi-green"><mat-icon>engineering</mat-icon></div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ kpiTotalTecnicos }}</span>
+            <span class="kpi-label">Técnicos</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="kpi-card mat-elevation-z2">
+      <mat-card-content>
+        <div class="kpi-inner">
+          <div class="kpi-icon kpi-orange"><mat-icon>schedule</mat-icon></div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ kpiTotalHorasReales | number:'1.1-1' }}</span>
+            <span class="kpi-label">Horas Reales Totales</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="kpi-card mat-elevation-z2"
+              [class.kpi-alert-card]="kpiTecnicosEnAlerta > 0">
+      <mat-card-content>
+        <div class="kpi-inner">
+          <div class="kpi-icon kpi-red"><mat-icon>warning_amber</mat-icon></div>
+          <div class="kpi-data">
+            <span class="kpi-value">{{ kpiTecnicosEnAlerta }}</span>
+            <span class="kpi-label">Técnicos en Alerta / Crítico</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+  </div>
+
+  <!-- ── Leyenda FRI ─────────────────────────────────────────────────────────── -->
+  <mat-card class="legend-card mat-elevation-z1">
+    <mat-card-content>
+      <div class="legend-row">
+        <span class="legend-title">
+          <mat-icon>info_outline</mat-icon>
+          FRI (Fatigue Risk Index) — Estándar MRO:
+        </span>
+        <span class="fatiga-chip fatiga-normal">
+          <mat-icon>check_circle</mat-icon> Normal ≤ 100 %
+        </span>
+        <span class="fatiga-chip fatiga-precaucion">
+          <mat-icon>warning</mat-icon> Precaución 101–110 %
+        </span>
+        <span class="fatiga-chip fatiga-alerta">
+          <mat-icon>error_outline</mat-icon> Alerta 111–125 %
+        </span>
+        <span class="fatiga-chip fatiga-critico">
+          <mat-icon>dangerous</mat-icon> Crítico &gt; 125 %
+        </span>
+        <span class="legend-note">
+          Base: {{ HORAS_DIA_NORMAL }}h/día · {{ HORAS_SEMANA_NORMAL }}h/semana
+        </span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Tabs ────────────────────────────────────────────────────────────────── -->
+  <mat-tab-group class="report-tabs mat-elevation-z2" animationDuration="200ms">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- Tab 1 · Detalle por Work Order                                         -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">table_rows</mat-icon>
+        Detalle por Work Order
+        <span class="tab-badge" *ngIf="kpiTotalRegistros > 0">{{ kpiTotalRegistros }}</span>
+      </ng-template>
+
+      <div class="tab-content">
+        <div class="table-overflow">
+          <mat-table [dataSource]="dataSourceDetalle"
+                     class="full-width-table rpt-table mat-elevation-z1">
+
+            <!-- Técnico -->
+            <ng-container matColumnDef="personaMro">
+              <mat-header-cell *matHeaderCellDef>Técnico</mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <strong>{{ row.personaMro }}</strong>
+              </mat-cell>
+            </ng-container>
+
+            <!-- Workshop -->
+            <ng-container matColumnDef="workshop">
+              <mat-header-cell *matHeaderCellDef>Workshop</mat-header-cell>
+              <mat-cell *matCellDef="let row">{{ row.workshop }}</mat-cell>
+            </ng-container>
+
+            <!-- Work Order -->
+            <ng-container matColumnDef="codigoTarea">
+              <mat-header-cell *matHeaderCellDef>Work Order</mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <span class="wo-chip">{{ row.codigoTarea }}</span>
+              </mat-cell>
+            </ng-container>
+
+            <!-- Descripción -->
+            <ng-container matColumnDef="descTrabajo">
+              <mat-header-cell *matHeaderCellDef>Descripción</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="desc-cell"
+                        [matTooltip]="row.descTrabajo">
+                {{ row.descTrabajo }}
+              </mat-cell>
+            </ng-container>
+
+            <!-- Fecha -->
+            <ng-container matColumnDef="fechaTrabajo">
+              <mat-header-cell *matHeaderCellDef>Fecha</mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                {{ row.fechaTrabajo | date:'dd/MM/yyyy' }}
+              </mat-cell>
+            </ng-container>
+
+            <!-- Estado -->
+            <ng-container matColumnDef="estadoTarea">
+              <mat-header-cell *matHeaderCellDef>Estado</mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <span class="status-chip" [ngClass]="getStatusClass(row.estadoTarea)">
+                  {{ row.estadoTarea }}
+                </span>
+              </mat-cell>
+            </ng-container>
+
+            <!-- H-Programadas -->
+            <ng-container matColumnDef="horasProgramadas">
+              <mat-header-cell *matHeaderCellDef>H-Prog</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                {{ row.horasProgramadas }}
+              </mat-cell>
+            </ng-container>
+
+            <!-- H-Reales -->
+            <ng-container matColumnDef="horasReales">
+              <mat-header-cell *matHeaderCellDef>H-Real</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                <strong>{{ row.horasReales }}</strong>
+              </mat-cell>
+            </ng-container>
+
+            <!-- Desviación -->
+            <ng-container matColumnDef="desviacionHoras">
+              <mat-header-cell *matHeaderCellDef>Desviación</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                <span class="num-badge" [ngClass]="getDesvClass(row.desviacionHoras)">
+                  {{ row.desviacionHoras > 0 ? '+' : '' }}{{ row.desviacionHoras }}h
+                </span>
+              </mat-cell>
+            </ng-container>
+
+            <!-- Fatiga por jornada (horasReales del registro vs 8h estándar) -->
+            <ng-container matColumnDef="fatigaRow">
+              <mat-header-cell *matHeaderCellDef>
+                <mat-icon class="header-icon">monitor_heart</mat-icon> Carga Jornada
+              </mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <ng-container *ngIf="calcularFRI(row.horasReales, HORAS_DIA_NORMAL) as f">
+                  <span class="fatiga-chip" [ngClass]="f.clase" [matTooltip]="f.descripcion">
+                    <mat-icon>{{ f.icono }}</mat-icon> {{ f.nivel }}
+                  </span>
+                </ng-container>
+              </mat-cell>
+            </ng-container>
+
+            <mat-header-row *matHeaderRowDef="displayedColumnsDetalle; sticky: true"></mat-header-row>
+            <mat-row *matRowDef="let row; columns: displayedColumnsDetalle;"></mat-row>
+
+          </mat-table>
+
+          <div *ngIf="dataSourceDetalle.data.length === 0 && !cargando" class="no-data-row">
+            <mat-icon class="no-data-icon">search_off</mat-icon>
+            <p>No se encontraron registros para el filtro seleccionado</p>
+          </div>
+          <div *ngIf="cargando" class="no-data-row">
+            <mat-icon class="no-data-icon spin">refresh</mat-icon>
+            <p>Cargando datos...</p>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- Tab 2 · Resumen por Técnico (FRI acumulado del período)                -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">people</mat-icon>
+        Resumen por Técnico
+        <span class="tab-badge alert-badge" *ngIf="kpiTecnicosEnAlerta > 0">
+          {{ kpiTecnicosEnAlerta }}
+        </span>
+      </ng-template>
+
+      <div class="tab-content">
+        <div class="table-overflow">
+          <mat-table [dataSource]="resumenTecnicos"
+                     class="full-width-table rpt-table mat-elevation-z1">
+
+            <!-- Técnico -->
+            <ng-container matColumnDef="personaMro">
+              <mat-header-cell *matHeaderCellDef>Técnico</mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <strong>{{ row.personaMro }}</strong>
+              </mat-cell>
+            </ng-container>
+
+            <!-- Workshop -->
+            <ng-container matColumnDef="workshop">
+              <mat-header-cell *matHeaderCellDef>Workshop</mat-header-cell>
+              <mat-cell *matCellDef="let row">{{ row.workshop }}</mat-cell>
+            </ng-container>
+
+            <!-- # Registros -->
+            <ng-container matColumnDef="totalRegistros">
+              <mat-header-cell *matHeaderCellDef># Registros</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                <span class="num-badge num-neutral">{{ row.totalRegistros }}</span>
+              </mat-cell>
+            </ng-container>
+
+            <!-- # Work Orders únicas -->
+            <ng-container matColumnDef="totalWOs">
+              <mat-header-cell *matHeaderCellDef># WOs</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                <span class="num-badge num-neutral">{{ row.totalWOs }}</span>
+              </mat-cell>
+            </ng-container>
+
+            <!-- H-Disponibles del período -->
+            <ng-container matColumnDef="horasDisponibles">
+              <mat-header-cell *matHeaderCellDef>H-Disponibles</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                {{ row.horasDisponibles }}h
+              </mat-cell>
+            </ng-container>
+
+            <!-- H-Programadas -->
+            <ng-container matColumnDef="horasProgramadas">
+              <mat-header-cell *matHeaderCellDef>H-Prog</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                {{ row.horasProgramadas }}h
+              </mat-cell>
+            </ng-container>
+
+            <!-- H-Reales -->
+            <ng-container matColumnDef="horasReales">
+              <mat-header-cell *matHeaderCellDef>H-Reales</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                <strong>{{ row.horasReales }}h</strong>
+              </mat-cell>
+            </ng-container>
+
+            <!-- % Carga de trabajo -->
+            <ng-container matColumnDef="porcentajeCarga">
+              <mat-header-cell *matHeaderCellDef>% Carga</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="text-center">
+                <div class="progress-cell">
+                  <mat-progress-bar
+                    mode="determinate"
+                    [value]="row.fatiga.porcentajeCarga > 100 ? 100 : row.fatiga.porcentajeCarga"
+                    [color]="getProgressColor(row.fatiga.fri)">
+                  </mat-progress-bar>
+                  <span class="progress-label" [ngClass]="row.fatiga.clase">
+                    {{ row.fatiga.porcentajeCarga | number:'1.1-1' }}%
+                  </span>
+                </div>
+              </mat-cell>
+            </ng-container>
+
+            <!-- Indicador FRI acumulado del período -->
+            <ng-container matColumnDef="fatiga">
+              <mat-header-cell *matHeaderCellDef>
+                <mat-icon class="header-icon">monitor_heart</mat-icon> FRI del Período
+              </mat-header-cell>
+              <mat-cell *matCellDef="let row">
+                <span class="fatiga-chip fatiga-chip-lg"
+                      [ngClass]="row.fatiga.clase"
+                      [matTooltip]="row.fatiga.descripcion">
+                  <mat-icon>{{ row.fatiga.icono }}</mat-icon>
+                  {{ row.fatiga.nivel }} · {{ row.fatiga.fri | number:'1.2-2' }}
+                </span>
+              </mat-cell>
+            </ng-container>
+
+            <mat-header-row *matHeaderRowDef="displayedColumnsResumen; sticky: true"></mat-header-row>
+            <mat-row *matRowDef="let row; columns: displayedColumnsResumen;"
+                     [class.row-alerta]="row.fatiga.nivel === 'Alerta'"
+                     [class.row-critico]="row.fatiga.nivel === 'Crítico'">
+            </mat-row>
+
+          </mat-table>
+
+          <div *ngIf="resumenTecnicos.length === 0 && !cargando" class="no-data-row">
+            <mat-icon class="no-data-icon">engineering</mat-icon>
+            <p>No hay datos de técnicos para el período seleccionado</p>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+  </mat-tab-group>
+
+</div>

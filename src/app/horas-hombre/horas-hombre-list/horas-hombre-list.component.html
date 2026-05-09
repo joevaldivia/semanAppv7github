@@ -1,65 +1,185 @@
-<div class="container mt-4">
-  
-    <div class="panel-heading">
-        <h3><i class="bi bi-clock"></i>Horas Hombre MRO </h3>
-        <button class="btn btn-success" [routerLink]="['/addhorashombre']">
-        <i class="bi bi-plus-circle"></i> Registrar Horas
-       </button>
-    </div>
-    <div class="panel-body">
-        <table class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    
-                    <th><i class="bi bi-clipboard-check text-success mr-1"></i>Work Order</th>
-                    <th><i class="bi bi-person-fill text-primary mr-1"></i>Persona</th>
-                    <th>Descripcion</th>
-                    <th>Workshop</th>
-                    <th>Desviacion Horas</th>
-                    <th>Estado Tarea</th>
-                    <th>Fecha Registro</th>
-                    <th>Fecha Trabajo</th>
-                    <th>Horas Programadas</th>
-                    <th>Horas Reales</th>
-                    <th>Observaciones</th>
-                    
-                    
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let horashombre of horashombres | async">
-                    
-                    <td>{{horashombre.codigoTarea}}</td>
-                    <td>{{horashombre.personaMro}}</td>
-                    <td>{{horashombre.descTrabajo}}</td>
-                     <td>{{horashombre.workshop}}</td>
-                    <td>{{horashombre.desviacionHoras}}</td>
-                    <td>{{horashombre.estadoTarea}}</td>
-                    <td>{{horashombre.fechaRegistro}}</td>
-                    <td>{{horashombre.fechaTrabajo}}</td>
-                    <td>{{horashombre.horasProgramadas}}</td>                   
-                    <td>{{horashombre.horasReales}}</td>
-                    <td>{{horashombre.observaciones}}</td>
-                    
-                    
-                    <td>
-                        <button class="btn btn-danger btn-sm me-1"
-                        (click)="deleteHorasHombre(horashombre.id)" title="Eliminar">
-                        <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
-                     <td>
-                        <button class="btn btn-warning btn-sm me-1"
-                         [routerLink]="['/edithorashombre', horashombre.id]"
-                         title="Editar">
-                         <i class="bi bi-pencil-square"></i>
-                        </button>
-                    </td>
-                   
-                    
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
+<div class="page-container">
 
+  <!-- Encabezado -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">schedule</mat-icon>
+          <div>
+            <h1 class="page-title">Horas Hombre MRO</h1>
+            <p class="page-subtitle">Registro y control de horas trabajadas</p>
+          </div>
+        </div>
+        <button mat-raised-button  color="primary" routerLink="/addhorashombre">
+          <mat-icon>add</mat-icon> Registrar Horas
+        </button>
+      </div>
+    </mat-card-content>
+    
+  </mat-card>
+
+  <!-- Barra de filtros -->
+  <mat-card class="filter-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="filter-bar">
+        <mat-icon class="filter-icon">filter_list</mat-icon>
+        <span class="filter-label">Filtrar por:</span>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Año</mat-label>
+          <mat-select [(ngModel)]="selectedAnio" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">Todos</mat-option>
+            <mat-option *ngFor="let a of anios" [value]="a">{{ a }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Mes</mat-label>
+          <mat-select [(ngModel)]="selectedMes" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">Todos</mat-option>
+            <mat-option *ngFor="let m of meses" [value]="m.valor">{{ m.nombre }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilter()">
+          <mat-icon>close</mat-icon> Limpiar filtro
+        </button>
+
+        <span class="filter-result" *ngIf="filtroActivo">
+          <mat-icon class="result-icon">info_outline</mat-icon>
+          {{ dataSource.data.length }} registro(s) encontrado(s)
+        </span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Tabla con drag & drop -->
+  <mat-card class="table-card  mat-elevation-z2">
+    <div class="table-overflow">
+
+      <mat-table #table
+                 [dataSource]="dataSource"
+                 class="hh-drag-table mat-elevation-z8"
+                 cdkDropList
+                 (cdkDropListDropped)="drop($event)"
+                 [cdkDropListData]="dataSource.data">
+
+        <!-- Columna drag handle -->
+        <ng-container matColumnDef="drag">
+          <mat-header-cell *matHeaderCellDef class="drag-header-cell mat-header-cell"></mat-header-cell>
+          <mat-cell *matCellDef="let row" class="drag-cell">
+            <mat-icon class="drag-cursor">reorder</mat-icon>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Work Order -->
+        <ng-container matColumnDef="codigoTarea">
+          <mat-header-cell *matHeaderCellDef>Work Order</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <strong class="code-text">{{ row.codigoTarea }}</strong>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Persona -->
+        <ng-container matColumnDef="personaMro">
+          <mat-header-cell *matHeaderCellDef>Persona</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.personaMro }}</mat-cell>
+        </ng-container>
+
+        <!-- Descripción -->
+        <ng-container matColumnDef="descTrabajo">
+          <mat-header-cell *matHeaderCellDef>Descripción</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="desc-cell">{{ row.descTrabajo }}</mat-cell>
+        </ng-container>
+
+        <!-- Workshop -->
+        <ng-container matColumnDef="workshop">
+          <mat-header-cell *matHeaderCellDef>Workshop</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <span class="status-chip chip-default">{{ row.workshop }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Estado Tarea -->
+        <ng-container matColumnDef="estadoTarea">
+          <mat-header-cell *matHeaderCellDef>Estado</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <span class="status-chip" [ngClass]="getStatusClass(row.estadoTarea)">
+              {{ row.estadoTarea }}
+            </span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Fecha Registro -->
+        <ng-container matColumnDef="fechaRegistro">
+          <mat-header-cell *matHeaderCellDef>F. Registro</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.fechaRegistro }}</mat-cell>
+        </ng-container>
+
+        <!-- Fecha Trabajo -->
+        <ng-container matColumnDef="fechaTrabajo">
+          <mat-header-cell *matHeaderCellDef>F. Trabajo</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.fechaTrabajo }}</mat-cell>
+        </ng-container>
+
+        <!-- Horas Programadas -->
+        <ng-container matColumnDef="horasProgramadas">
+          <mat-header-cell *matHeaderCellDef>H. Program.</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">
+            <span class="num-badge num-neutral">{{ row.horasProgramadas }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Horas Reales -->
+        <ng-container matColumnDef="horasReales">
+          <mat-header-cell *matHeaderCellDef>H. Reales</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">
+            <span class="num-badge num-neutral">{{ row.horasReales }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Desviación -->
+        <ng-container matColumnDef="desviacionHoras">
+          <mat-header-cell *matHeaderCellDef>Desviación</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="text-center">
+            <span class="num-badge" [ngClass]="getDesvClass(row.desviacionHoras)">
+              {{ row.desviacionHoras }}
+            </span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Acciones -->
+        <ng-container matColumnDef="acciones">
+          <mat-header-cell *matHeaderCellDef>Acciones</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="actions-cell">
+            <button mat-icon-button color="warn"
+                    (click)="deleteHorasHombre(row.id)"
+                    matTooltip="Eliminar">
+              <mat-icon>delete</mat-icon>
+            </button>
+            <button mat-icon-button
+                    [routerLink]="['/edithorashombre', row.id]"
+                    matTooltip="Editar">
+              <mat-icon>edit</mat-icon>
+            </button>
+          </mat-cell>
+        </ng-container>
+
+        <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+        <mat-row *matRowDef="let row; columns: displayedColumns;"
+                 cdkDrag
+                 [cdkDragData]="row">
+        </mat-row>
+
+      </mat-table>
+
+      <div *ngIf="dataSource.data.length === 0" class="no-data-row">
+        <mat-icon class="no-data-icon">schedule</mat-icon>
+        <p>No se encontraron registros de horas</p>
+      </div>
+
+    </div>
+  </mat-card>
+
+</div>

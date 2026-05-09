@@ -1,22 +1,44 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common'; // 
+import { CommonModule } from '@angular/common';
 import { HorasHombre } from '../../models/horashombre';
 import { HorashombreService } from '../../services/horashombre.service';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router'; // <-- Agrega esta línea
+import { RouterLink } from '@angular/router';
+
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { BancotareasService } from '../../services/bancotareas.service';
 import { BancoTareas } from '../../models/bancotareas';
 import { Personal } from '../../personal/personal';
 import { PersonalService } from '../../personal/personal.service';
-import { User } from '../../services/user.service';
 import { UserContextService } from '../../services/user-context.service';
 import { WorkOrderService } from '../../services/work-order.service';
+import { ResumenhorashombreService } from '../../services/resumenhorashombre.service';
+import { catchError, of } from 'rxjs';
 
 @Component({
   selector: 'app-create-horas-hombre',
   standalone: true,
-  imports: [FormsModule, CommonModule,RouterLink],
+  imports: [
+    FormsModule,
+    CommonModule,
+    RouterLink,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatIconModule,
+    MatDividerModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './create-horas-hombre.component.html',
   styleUrl: './create-horas-hombre.component.css'
 })
@@ -33,9 +55,11 @@ export class CreateHorasHombreComponent {
   personal: Personal[] = []; // Usado para llamar a lista de personas del MRO
   descripcionSeleccionada: string = '';
   horasProgramadas: number = 0;
-  loading = false; // nuevo: para mostrar un spinner o deshabilitar el botón
-  errorMessage = ''; // nuevo: para mostrar errores
+  loading = false;
+  errorMessage = '';
+  warningMessage = '';
   fechaRegistroString: string = '';
+  fechaTrabajoString: string = '';
 
   // Nueva propiedad para mostrar desviación actualizada
   desviacionWorkOrder: any = null;
@@ -58,10 +82,11 @@ export class CreateHorasHombreComponent {
   usuarioLogueado: any = null;
   constructor(private horashombreService: HorashombreService,
               private workOrderService: WorkOrderService,
-               private bancotareasService: BancotareasService,
-               private personalService: PersonalService,
-               private userContextService: UserContextService
-                       ) { }
+              private bancotareasService: BancotareasService,
+              private personalService: PersonalService,
+              private userContextService: UserContextService,
+              private resumenService: ResumenhorashombreService
+  ) { }
 
   ngOnInit() {
    // 1. Asegurar que tenemos una fecha válida
@@ -74,9 +99,11 @@ export class CreateHorasHombreComponent {
   this.horashombres.taskCode = '';         // si es obligatorio, pero puede ser vacío
   this.horashombres.descTaskCode = '';     // obligatorio pero puede ser vacio
   this.horashombres.fechaRegistro = now;
+  this.horashombres.fechaTrabajo = now;
 
    // 2. Formatear CORRECTAMENTE para datetime-local
   this.fechaRegistroString = this.formatDateForInput(now);
+  this.fechaTrabajoString = this.formatDateForInput(now).substring(0, 10);
 
   // 3. Para depurar, ver en consola
   console.log('Fecha formateada:', this.fechaRegistroString);
@@ -126,9 +153,6 @@ export class CreateHorasHombreComponent {
   }
 
   asignarUsuarioAlFormulario(): void {
-    // Usar el DNI para buscar en la lista de personal (si es necesario)
-    const dniUsuario = this.usuarioLogueado.dni;
-    
     // Si tienes acceso directo al ID del personal desde el contexto:
     if (this.usuarioLogueado.id) {
       this.horashombres.personaMro = this.usuarioLogueado.id;
@@ -187,14 +211,19 @@ export class CreateHorasHombreComponent {
         next: (data) => {
           console.log(data);
 
-          // Luego actualizar la desviación de la work order
+          // Actualizar desviación de la work order
           if (this.horashombres.codigoTarea) {
-             console.log('DEBUG: Antes de actualizar desviación. this.horashombres.id =', this.horashombres.codigoTarea);
-
             this.actualizarDesviacionWorkOrderPorCodigo(this.horashombres.codigoTarea);
           }
+
+          // Recalcular resumen del mes (fire-and-forget)
+          const mes = this.fechaTrabajoString.substring(0, 7);
+          if (mes) {
+            this.actualizarResumenDelMes(mes);
+          }
+
           this.loading = false;
-          this.submitted = true; // solo después de éxito
+          this.submitted = true;
           // Opcional: redirigir a la lista después de un tiempo
           // setTimeout(() => this.router.navigate(['/personal']), 2000);
         },
@@ -208,13 +237,80 @@ export class CreateHorasHombreComponent {
   }
 
   onSubmit() {
-     // Asegurar que horasProgramadas sea 0 (por si acaso)
-     // Asignacion del código completo a horashombres.codigoTarea
+    this.errorMessage = '';
+    const advertencias: string[] = [];
+
+    // ── Campos obligatorios ────────────────────────────────
+    if (!this.workOrderDigits || this.workOrderDigits.length !== 4) {
+      advertencias.push('Work Order: ingrese exactamente 4 dígitos');
+    }
+    if (!this.horashombres.personaMro) {
+      advertencias.push('Persona: debe seleccionar una persona MRO');
+    }
+    if (!this.horashombres.horasReales || this.horashombres.horasReales <= 0) {
+      advertencias.push('Horas Reales: valor obligatorio y mayor a 0');
+    }
+    if (!this.fechaTrabajoString) {
+      advertencias.push('Fecha de Trabajo: campo obligatorio');
+    }
+
+    if (advertencias.length > 0) {
+      this.errorMessage = 'Faltan datos requeridos: ' + advertencias.join(' · ');
+      return;
+    }
+
+    // ── Asignaciones principales ───────────────────────────
     this.horashombres.codigoTarea = this.fullWorkOrder;
     this.horashombres.horasProgramadas = Number(this.horashombres.horasProgramadas) || 0;
-    //const codigoTarea = this.fullWorkOrder;
-    console.log('Código de tarea completo:', this.fullWorkOrder);
-    // ... resto de la lógica de guardado
+    this.horashombres.fechaTrabajo = new Date(this.fechaTrabajoString + 'T00:00:00');
+
+    // ── Valores por defecto para campos opcionales ─────────
+    if (!this.horashombres.estadoTarea) {
+      this.horashombres.estadoTarea = 'PENDIENTE';
+    }
+    if (!this.horashombres.desviacionHoras) {
+      this.horashombres.desviacionHoras = 0;
+    }
+    if (!this.horashombres.observaciones) {
+      this.horashombres.observaciones = '';
+    }
+
+    // ── Truncar campos al límite de columnas en BD ────────
+    // Límites conservadores para columnas VARCHAR de MySQL.
+    // Si el error persiste, revisa en consola los valores "ANTES" y ajusta
+    // el VARCHAR correspondiente en la BD.
+    const LIMITE = { descTaskCode: 45, taskCode: 45, descTrabajo: 150, observaciones: 200 };
+    const truncar = (v: string | null | undefined, max: number) =>
+      v ? v.substring(0, max) : '';
+
+    const descTaskCodeLen  = this.horashombres.descTaskCode?.length  ?? 0;
+    const descTrabajoLen   = this.horashombres.descTrabajo?.length   ?? 0;
+    const taskCodeLen      = this.horashombres.taskCode?.length       ?? 0;
+    const observacionesLen = this.horashombres.observaciones?.length  ?? 0;
+
+    // Log para depuración — ver en DevTools → Console antes de cada envío
+    console.table({
+      campo: ['descTaskCode', 'taskCode', 'descTrabajo', 'observaciones'],
+      longitud: [descTaskCodeLen, taskCodeLen, descTrabajoLen, observacionesLen],
+      limite: [LIMITE.descTaskCode, LIMITE.taskCode, LIMITE.descTrabajo, LIMITE.observaciones],
+    });
+
+    this.horashombres.descTaskCode  = truncar(this.horashombres.descTaskCode,  LIMITE.descTaskCode);
+    this.horashombres.descTrabajo   = truncar(this.horashombres.descTrabajo,   LIMITE.descTrabajo);
+    this.horashombres.taskCode      = truncar(this.horashombres.taskCode,       LIMITE.taskCode);
+    this.horashombres.observaciones = truncar(this.horashombres.observaciones,  LIMITE.observaciones);
+
+    this.warningMessage = '';
+    const truncados: string[] = [];
+    if (descTaskCodeLen  > LIMITE.descTaskCode)  truncados.push(`Desc. Task Code (${descTaskCodeLen} → ${LIMITE.descTaskCode} car.)`);
+    if (descTrabajoLen   > LIMITE.descTrabajo)   truncados.push(`Desc. Trabajo (${descTrabajoLen} → ${LIMITE.descTrabajo} car.)`);
+    if (taskCodeLen      > LIMITE.taskCode)      truncados.push(`Task Code (${taskCodeLen} → ${LIMITE.taskCode} car.)`);
+    if (observacionesLen > LIMITE.observaciones) truncados.push(`Observaciones (${observacionesLen} → ${LIMITE.observaciones} car.)`);
+
+    if (truncados.length > 0) {
+      this.warningMessage = `Aviso: los siguientes campos fueron truncados para ajustarse a la BD: ${truncados.join(' · ')}`;
+    }
+
     this.submitted = true;
     this.save();
   }
@@ -434,9 +530,7 @@ actualizarDescripcion(tareaId: number): void {
 }
 
   onHorasRealesChange(): void {
-  let desviacion = this.horashombres.horasProgramadas - this.horashombres.horasReales;
-
-  // 2. Si hay código de work order, obtener desviación acumulada del backend
+  // Si hay código de work order, obtener desviación acumulada del backend
   if (this.horashombres.codigoTarea) {
     this.obtenerDesviacionActualPorCodigo(this.horashombres.codigoTarea);
   }
@@ -772,15 +866,29 @@ actualizarInfoEnPantalla(workOrder: any): void {
   // Método para obtener clase CSS basada en desviación acumulada
 getDesviacionAcumuladaClass(): string {
   if (!this.desviacionWorkOrder) return '';
-  
   const desviacion = this.desviacionWorkOrder.desviacionActual;
-  
-  if (desviacion === 0) {
-    return 'text-success fw-bold';
-  } else if (desviacion > 0) {
-    return 'text-warning fw-bold';
-  } else {
-    return 'text-danger fw-bold';
-  }
+  if (desviacion === 0) return 'desviation-ok';
+  if (desviacion > 0) return 'desviation-warn';
+  return 'desviation-bad';
 }
+
+  /**
+   * Llama al SP sp_actualizar_resumen_mes(p_mes) vía el backend.
+   * Es fire-and-forget: un error no interrumpe el flujo del usuario.
+   * Con 15+ usuarios simultáneos MySQL serializa el acceso a la tabla
+   * de resumen internamente; cada llamada es idempotente para el mismo mes.
+   * @param mes 'YYYY-MM'
+   */
+  private actualizarResumenDelMes(mes: string): void {
+    this.resumenService.actualizarResumenMes(mes)
+      .pipe(catchError(err => {
+        console.warn(`Resumen del mes ${mes} no pudo actualizarse:`, err.message ?? err);
+        return of(null);
+      }))
+      .subscribe(resp => {
+        if (resp !== null) {
+          console.log(`Resumen del mes ${mes} actualizado correctamente.`);
+        }
+      });
+  }
 }

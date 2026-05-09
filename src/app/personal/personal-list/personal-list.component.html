@@ -1,68 +1,154 @@
-<div class="container mt-4">
-  
-    <div class="panel-heading">
-        <h3><i class="bi bi-person-fill text-primary mr-1"></i>Personal MRO </h3>
-         <button class="btn btn-success" [routerLink]="['/add']">
-        <i class="bi bi-plus-circle"></i> Registrar Horas
-       </button>
-    </div>
-    <div class="panel-body">
-        <table class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    
-                    <th>DNI</th>
-                    <th>NSA</th>
-                    <th>Nombres</th>
-                    <th>Apellidos</th>
-                    <th>Workshop</th>
-                    <th>Fecha Nacimiento</th>
-                    <th>Email</th>
-                    <th>Telefono</th>
-                    <th>Fecha Ingreso</th>
-                    <th>Estado</th>
-                    
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let persona of personal | async">
-                    
-                    <td>{{persona.dni}}</td>
-                    <td>{{persona.nsa}}</td>
-                    <td>{{persona.nombre}}</td>
-                    <td>{{persona.apellido}}</td>
-                    <td>{{persona.workshop}}</td>
-                    <td>{{persona.fecha_nacimiento}}</td>
-                    <td>{{persona.email}}</td>
-                    <td>{{persona.telefono}}</td>
-                    <td>{{persona.fecha_ingreso}}</td>
-                    <td>{{persona.estado}}</td>
-                    
-                    <td>
-                        <button class="btn btn-danger btn-sm me-1"
-                        (click)="deletePersonal(persona.id)" title="Eliminar">
-                        <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
-                     <td>
-                        <button class="btn btn-warning btn-sm me-1"
-                         [routerLink]="['/edit', persona.id]"
-                         title="Editar">
-                         <i class="bi bi-pencil-square"></i>
-                        </button>
-                    </td>
+<div class="page-container">
 
-                    <td>
-                        <button class="btn btn-warning btn-sm me-1"
-                         [routerLink]="['/personaldetalle', persona.id]"
-                         title="Estadistica Personal">
-                         <i class="bi bi-graph-up"></i>
-                        </button>
-                    </td>
-                    
-                    
-                </tr>
-            </tbody>
-        </table>
+  <!-- Encabezado -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">badge</mat-icon>
+          <div>
+            <h1 class="page-title">Personal MRO</h1>
+            <p class="page-subtitle">Gestión del personal técnico</p>
+          </div>
+        </div>
+        <button mat-raised-button color="primary" routerLink="/add">
+          <mat-icon>person_add</mat-icon> Agregar Personal
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Barra de filtros -->
+  <mat-card class="filter-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="filter-bar">
+        <mat-icon class="filter-icon">factory</mat-icon>
+        <span class="filter-label">Filtrar por Workshop:</span>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Workshop</mat-label>
+          <mat-select [(ngModel)]="selectedWorkshop" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">Todos</mat-option>
+            <mat-option *ngFor="let w of workshops" [value]="w">{{ w }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilter()">
+          <mat-icon>close</mat-icon> Limpiar filtro
+        </button>
+
+        <span class="filter-result" *ngIf="filtroActivo">
+          <mat-icon class="result-icon">group</mat-icon>
+          {{ dataSource.data.length }} persona(s) en <strong>{{ selectedWorkshop }}</strong>
+        </span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Tabla -->
+  <mat-card class="table-card mat-elevation-z2">
+    <div class="table-overflow">
+      <mat-table [dataSource]="dataSource" class="full-width-table hh-drag-table mat-elevation-z8">
+
+        <!-- DNI -->
+        <ng-container matColumnDef="dni">
+          <mat-header-cell *matHeaderCellDef>DNI</mat-header-cell>
+          <mat-cell *matCellDef="let row"><strong>{{ row.dni }}</strong></mat-cell>
+        </ng-container>
+
+        <!-- NSA -->
+        <ng-container matColumnDef="nsa">
+          <mat-header-cell *matHeaderCellDef>NSA</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.nsa }}</mat-cell>
+        </ng-container>
+
+        <!-- Nombre -->
+        <ng-container matColumnDef="nombre">
+          <mat-header-cell *matHeaderCellDef>Nombres</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.nombre }}</mat-cell>
+        </ng-container>
+
+        <!-- Apellido -->
+        <ng-container matColumnDef="apellido">
+          <mat-header-cell *matHeaderCellDef>Apellidos</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.apellido }}</mat-cell>
+        </ng-container>
+
+        <!-- Workshop -->
+        <ng-container matColumnDef="workshop">
+          <mat-header-cell *matHeaderCellDef>Workshop</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <span class="status-chip chip-default">{{ row.workshop }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Fecha Nacimiento -->
+        <ng-container matColumnDef="fecha_nacimiento">
+          <mat-header-cell *matHeaderCellDef>F. Nacimiento</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.fecha_nacimiento }}</mat-cell>
+        </ng-container>
+
+        <!-- Email -->
+        <ng-container matColumnDef="email">
+          <mat-header-cell *matHeaderCellDef>Email</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.email }}</mat-cell>
+        </ng-container>
+
+        <!-- Teléfono -->
+        <ng-container matColumnDef="telefono">
+          <mat-header-cell *matHeaderCellDef>Teléfono</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.telefono }}</mat-cell>
+        </ng-container>
+
+        <!-- Fecha Ingreso -->
+        <ng-container matColumnDef="fecha_ingreso">
+          <mat-header-cell *matHeaderCellDef>F. Ingreso</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.fecha_ingreso }}</mat-cell>
+        </ng-container>
+
+        <!-- Estado -->
+        <ng-container matColumnDef="estado">
+          <mat-header-cell *matHeaderCellDef>Estado</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <span class="status-chip" [ngClass]="getStatusClass(row.estado)">
+              {{ row.estado }}
+            </span>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Acciones -->
+        <ng-container matColumnDef="acciones">
+          <mat-header-cell *matHeaderCellDef>Acciones</mat-header-cell>
+          <mat-cell *matCellDef="let row" class="actions-cell">
+            <button mat-icon-button color="warn"
+                    (click)="deletePersonal(row.id)"
+                    matTooltip="Eliminar">
+              <mat-icon>delete</mat-icon>
+            </button>
+            <button mat-icon-button
+                    [routerLink]="['/edit', row.id]"
+                    matTooltip="Editar">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="primary"
+                    [routerLink]="['/personaldetalle', row.id]"
+                    matTooltip="Ver estadísticas">
+              <mat-icon>bar_chart</mat-icon>
+            </button>
+          </mat-cell>
+        </ng-container>
+
+        <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+        <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row>
+
+      </mat-table>
+
+      <div *ngIf="dataSource.data.length === 0" class="no-data-row">
+        <mat-icon class="no-data-icon">people_outline</mat-icon>
+        <p>No se encontraron registros de personal</p>
+      </div>
+
     </div>
+  </mat-card>
+
 </div>

@@ -1,118 +1,159 @@
-<div class="container mt-4">
-  <div class="row justify-content-left">
-    <div class="col-md-6 col-lg-6">
+<div class="page-container">
 
-
-  <h3>Editar Personal</h3>
-  <div [hidden]="submitted" style="width: 400px;"></div>
-  <!-- Mostrar loading -->
-  <div *ngIf="loading" class="alert alert-info">
-    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-    Cargando datos...
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p class="loading-text">Cargando datos...</p>
   </div>
-  
-  <!-- Formulario -->
-  <div *ngIf="!loading && personal.id > 0">
-    <form #personalForm="ngForm" (ngSubmit)="onSubmit()">
-      
-      <!-- Campo DNI -->
-      <div class="form-group">
-        <label for="dni">DNI</label>
-        <input type="text" class="form-control" id="dni" 
-               required [(ngModel)]="personal.dni" name="dni">
-      </div>
 
-      <!-- Campo NSA -->
-      <div class="form-group">
-        <label for="nsa">NSA</label>
-        <input type="text" class="form-control" id="nsa" 
-               required [(ngModel)]="personal.nsa" name="nsa">
-      </div>
-
-      <!-- Campo Nombres -->
-      <div class="form-group ">
-        <label for="nombre">Nombres</label>
-        <input type="text" class="form-control" id="nombre" 
-               required [(ngModel)]="personal.nombre" name="nombre">
-      </div>
-
-      <!-- Campo Apellidos -->
-      <div class="form-group">
-        <label for="apellido">Apellidos</label>
-        <input type="text" class="form-control" id="apellido" 
-               required [(ngModel)]="personal.apellido" name="apellido">
-      </div>
-
-      <!-- Campo Email -->
-      <div class="form-group ">
-        <label for="email">Email</label>
-        <input type="email" class="form-control" id="email" 
-               required [(ngModel)]="personal.email" name="email">
-      </div>
-
-      <!-- Campo Workshop -->
-      <div class="form-group ">
-        <label for="workshop">Workshop</label>
-        <input type="text" class="form-control" id="workshop" 
-               required [(ngModel)]="personal.workshop" name="workshop">
-      </div>
-
-      <!-- Campo Fecha Nacimiento -->
-      <div class="form-group ">
-        <label for="fecha_nacimiento">Fecha Nacimiento</label>
-        <input type="date" class="form-control" id="fecha_nacimiento" 
-               required [(ngModel)]="personal.fecha_nacimiento" name="fecha_nacimiento">
-      </div>
-
-      <!-- Campo Teléfono -->
-      <div class="form-group ">
-        <label for="telefono">Teléfono</label>
-        <input type="text" class="form-control" id="telefono" 
-               required [(ngModel)]="personal.telefono" name="telefono">
-      </div>
-
-      <!-- Campo Fecha Ingreso -->
-      <div class="form-group ">
-        <label for="fecha_ingreso">Fecha Ingreso</label>
-        <input type="date" class="form-control" id="fecha_ingreso" 
-               required [(ngModel)]="personal.fecha_ingreso" name="fecha_ingreso">
-      </div>
-
-      <!-- Campo Estado -->
-      <div class="form-group ">
-        <label for="estado">Estado</label>
-        <select class="form-control" id="estado" 
-                required [(ngModel)]="personal.estado" name="estado">
-          <option value="ACTIVO">ACTIVO</option>
-          <option value="INACTIVO">INACTIVO</option>
-        </select>
-      </div>
-
-      <!-- Botones -->
-      <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary" [disabled]="loading">
-          <span *ngIf="!loading">Actualizar</span>
-          <span *ngIf="loading">
-            <span class="spinner-border spinner-border-sm me-1"></span>
-            Actualizando...
-          </span>
-        </button>
-        <button type="button" class="btn btn-secondary" 
-                routerLink="/personal" [disabled]="loading">
-          Cancelar
+  <!-- Registro no encontrado -->
+  <mat-card *ngIf="!loading && personal.id === 0" class="not-found-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="not-found-body">
+        <mat-icon class="not-found-icon">person_off</mat-icon>
+        <p>No se encontró el registro solicitado.</p>
+        <button mat-stroked-button routerLink="/personal">
+          <mat-icon>arrow_back</mat-icon> Volver a la lista
         </button>
       </div>
+    </mat-card-content>
+  </mat-card>
 
-    </form>
-  </div>
+  <ng-container *ngIf="!loading && personal.id > 0">
 
-  <!-- Mensaje si no se encontró el registro -->
-  <div *ngIf="!loading && personal.id === 0" class="alert alert-warning">
-    No se encontró el registro solicitado.
-    <a routerLink="/personal" class="btn btn-sm btn-outline-warning ms-2">
-      Volver a la lista
-    </a>
-  </div>
-  </div>
+    <!-- Encabezado -->
+    <mat-card class="page-header-card mat-elevation-z2">
+      <mat-card-content>
+        <div class="page-header">
+          <div class="page-header-info">
+            <mat-icon class="page-icon">manage_accounts</mat-icon>
+            <div>
+              <h1 class="page-title">Editar Personal</h1>
+              <p class="page-subtitle">Modificar datos del personal MRO</p>
+            </div>
+          </div>
+          <button mat-stroked-button routerLink="/personal">
+            <mat-icon>arrow_back</mat-icon> Volver a lista
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
 
-  
+    <!-- Formulario -->
+    <mat-card class="form-card mat-elevation-z2">
+      <form #personalForm="ngForm" (ngSubmit)="onSubmit()">
+
+        <!-- ════ SECCIÓN 1: Identificación ════════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>badge</mat-icon> Identificación
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>DNI</mat-label>
+              <input matInput name="dni" [(ngModel)]="personal.dni" required placeholder="Número de DNI">
+              <mat-icon matSuffix>fingerprint</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>NSA</mat-label>
+              <input matInput name="nsa" [(ngModel)]="personal.nsa" placeholder="NSA">
+              <mat-icon matSuffix>tag</mat-icon>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 2: Datos Personales ═════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>person</mat-icon> Datos Personales
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Nombres</mat-label>
+              <input matInput name="nombre" [(ngModel)]="personal.nombre" required>
+              <mat-icon matSuffix>person</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Apellidos</mat-label>
+              <input matInput name="apellido" [(ngModel)]="personal.apellido" required>
+              <mat-icon matSuffix>person_outline</mat-icon>
+            </mat-form-field>
+          </div>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Email</mat-label>
+              <input matInput type="email" name="email" [(ngModel)]="personal.email" required>
+              <mat-icon matSuffix>email</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Teléfono</mat-label>
+              <input matInput name="telefono" [(ngModel)]="personal.telefono">
+              <mat-icon matSuffix>phone</mat-icon>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 3: Información Laboral ══════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>engineering</mat-icon> Información Laboral
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Workshop</mat-label>
+              <input matInput name="workshop" [(ngModel)]="personal.workshop" required>
+              <mat-icon matSuffix>business</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Estado</mat-label>
+              <mat-select name="estado" [(ngModel)]="personal.estado" required>
+                <mat-option value="ACTIVO">ACTIVO</mat-option>
+                <mat-option value="INACTIVO">INACTIVO</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 4: Fechas ════════════════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>calendar_today</mat-icon> Fechas
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Fecha de Nacimiento</mat-label>
+              <input matInput type="date" name="fecha_nacimiento" [(ngModel)]="personal.fecha_nacimiento">
+              <mat-icon matSuffix>cake</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Fecha de Ingreso</mat-label>
+              <input matInput type="date" name="fecha_ingreso" [(ngModel)]="personal.fecha_ingreso">
+              <mat-icon matSuffix>event</mat-icon>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ BOTONES ══════════════════════════════════════ -->
+        <mat-divider></mat-divider>
+        <div class="form-actions">
+          <button mat-stroked-button type="button" routerLink="/personal">
+            <mat-icon>arrow_back</mat-icon> Cancelar
+          </button>
+          <button mat-raised-button color="primary" type="submit"
+                  [disabled]="personalForm.invalid || loading">
+            <mat-spinner *ngIf="loading" diameter="20" class="btn-spinner"></mat-spinner>
+            <mat-icon *ngIf="!loading">save</mat-icon>
+            {{ loading ? 'Guardando...' : 'Actualizar' }}
+          </button>
+        </div>
+
+      </form>
+    </mat-card>
+
+  </ng-container>
+
+</div>

@@ -1,52 +1,23 @@
-/* Estilos para el modal personalizado */
-.modal {
-  background-color: rgba(0, 0, 0, 0.5);
+.full-width-table { width: 100%; }
+
+.code-text {
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: #C62828;
+  font-weight: 700;
 }
 
-.modal-content {
-  border-radius: 10px;
-  border: none;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+.desc-cell {
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.modal-header {
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
-}
-
-.table-hover tbody tr:hover {
-  background-color: rgba(0, 123, 255, 0.05);
-  cursor: pointer;
-}
-
-/* Animación para la aparición del modal */
-.modal.fade .modal-dialog {
-  transform: translateY(-50px);
-  transition: transform 0.3s ease-out;
-}
-
-.modal.show .modal-dialog {
-  transform: translateY(0);
-}
-
-/* Estilos para badges */
-.badge {
-  font-size: 0.85em;
-  padding: 0.4em 0.8em;
-}
-
-/* Estilos responsivos */
-@media (max-width: 768px) {
-  .modal-dialog {
-    margin: 10px;
-  }
-  
-  .table-responsive {
-    font-size: 0.9em;
-  }
-  
-  .btn-sm {
-    padding: 0.25rem 0.5rem;
-    font-size: 0.875rem;
-  }
+.loading-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px;
 }

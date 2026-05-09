@@ -6,19 +6,19 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class ResumenhorashombreService {
-private apiUrl = 'http://localhost:8080/api/v1/resumenhorasmes';
+  private apiUrl = 'http://localhost:8080/api/v1/resumenhorasmes';
+
   constructor(private http: HttpClient) { }
 
   getResumenHorasHombreMesList(): Observable<any> {
-    //return this.http.get(`${this.baseUrl}`);
-    //return this.http.get('http://localhost:8080/employees');
-    //return this.http.get<Employee[]>('http://localhost:8080/employees')
     return this.http.get<any>(this.apiUrl);
-    //.pipe(
-      //catchError(error => {
-        //console.error('Error al obtener la lista de empleados:', error);
-        //return throwError(() => new Error('Error al obtener empleados'));
-      //})
-    //);
+  }
+
+  /**
+   * Llama al endpoint del backend que ejecuta sp_actualizar_resumen_mes(p_mes).
+   * @param mes formato 'YYYY-MM'
+   */
+  actualizarResumenMes(mes: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/actualizar/${mes}`, {});
   }
 }

@@ -34,6 +34,7 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);
+    localStorage.removeItem('currentUser');
   }
 
   isLoggedIn(): boolean {
