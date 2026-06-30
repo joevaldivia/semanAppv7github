@@ -1,0 +1,334 @@
+<div class="page-container">
+
+  <!-- Encabezado -->
+  <mat-card class="header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="header-left">
+          <mat-icon class="header-icon">upload_file</mat-icon>
+          <div>
+            <h1 class="page-title">Módulo de Migración CSV</h1>
+            <p class="page-subtitle">Importación de horas hombre desde archivo Excel/CSV</p>
+          </div>
+        </div>
+        <button mat-stroked-button routerLink="/home">
+          <mat-icon>arrow_back</mat-icon> Inicio
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Error global -->
+  <div class="alert-error" *ngIf="errorGlobal">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorGlobal }}</span>
+  </div>
+
+  <!-- Stepper -->
+  <mat-card class="stepper-card mat-elevation-z2">
+    <mat-stepper linear #stepper orientation="horizontal" class="migration-stepper">
+
+      <!-- ══ PASO 1: Subir archivo ══════════════════════════════════ -->
+      <mat-step label="Subir CSV">
+        <div class="step-content">
+
+          <!-- Zona de carga -->
+          <div class="upload-zone" (click)="fileInput.click()" [class.has-file]="archivoSeleccionado">
+            <input #fileInput type="file" accept=".csv" hidden (change)="onFileChange($event)">
+            <mat-icon class="upload-icon">{{ archivoSeleccionado ? 'task_alt' : 'cloud_upload' }}</mat-icon>
+            <p class="upload-text" *ngIf="!archivoSeleccionado">
+              Haga clic para seleccionar el archivo CSV
+            </p>
+            <p class="upload-text file-selected" *ngIf="archivoSeleccionado">
+              {{ nombreArchivo }}
+            </p>
+            <p class="upload-hint">Formato: CSV separado por comas, codificación UTF-8</p>
+          </div>
+
+          <!-- Botón plantilla -->
+          <div class="plantilla-row">
+            <button mat-stroked-button (click)="descargarPlantilla()">
+              <mat-icon>download</mat-icon> Descargar plantilla CSV
+            </button>
+            <span class="plantilla-hint">Use esta plantilla como base en Excel antes de exportar a CSV</span>
+          </div>
+
+          <!-- Catálogo de personas (referencia para llenar persona_mro) -->
+          <mat-expansion-panel class="personas-panel">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <mat-icon>people</mat-icon>&nbsp; Catálogo de personas (referencia para columna persona_mro)
+              </mat-panel-title>
+              <mat-panel-description>{{ personas.length }} personas registradas</mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <div class="search-row">
+              <input class="search-input" [(ngModel)]="filtroBusqueda"
+                     placeholder="Buscar por nombre, cargo, gerencia o ID...">
+            </div>
+
+            <div class="personas-table-wrap">
+              <table mat-table [dataSource]="personasFiltradas" class="personas-table">
+                <ng-container matColumnDef="id">
+                  <th mat-header-cell *matHeaderCellDef>ID (persona_mro)</th>
+                  <td mat-cell *matCellDef="let p"><strong>{{ p.id }}</strong></td>
+                </ng-container>
+                <ng-container matColumnDef="apellido">
+                  <th mat-header-cell *matHeaderCellDef>Apellido</th>
+                  <td mat-cell *matCellDef="let p">{{ p.apellido }}</td>
+                </ng-container>
+                <ng-container matColumnDef="nombre">
+                  <th mat-header-cell *matHeaderCellDef>Nombre</th>
+                  <td mat-cell *matCellDef="let p">{{ p.nombre }}</td>
+                </ng-container>
+                <ng-container matColumnDef="cargo">
+                  <th mat-header-cell *matHeaderCellDef>Cargo</th>
+                  <td mat-cell *matCellDef="let p">{{ p.cargo }}</td>
+                </ng-container>
+                <ng-container matColumnDef="gerencia">
+                  <th mat-header-cell *matHeaderCellDef>Gerencia</th>
+                  <td mat-cell *matCellDef="let p">{{ p.gerencia }}</td>
+                </ng-container>
+                <ng-container matColumnDef="workshop">
+                  <th mat-header-cell *matHeaderCellDef>Workshop</th>
+                  <td mat-cell *matCellDef="let p">{{ p.workshop }}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columnasPersonas"></tr>
+                <tr mat-row *matRowDef="let row; columns: columnasPersonas;"></tr>
+              </table>
+            </div>
+          </mat-expansion-panel>
+
+          <!-- Botón siguiente -->
+          <div class="step-actions">
+            <button mat-raised-button color="primary"
+                    [disabled]="!puedeAnalizar"
+                    (click)="analizarArchivo()">
+              <mat-spinner *ngIf="cargando" diameter="20" class="btn-spinner"></mat-spinner>
+              <mat-icon *ngIf="!cargando">analytics</mat-icon>
+              {{ cargando ? 'Analizando...' : 'Analizar archivo' }}
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ══ PASO 2: Revisar datos ══════════════════════════════════ -->
+      <mat-step label="Revisar datos">
+        <div class="step-content" *ngIf="preview">
+
+          <!-- Resumen de validación -->
+          <div class="summary-chips">
+            <div class="summary-chip total">
+              <mat-icon>table_rows</mat-icon>
+              <div>
+                <span class="chip-num">{{ preview.totalFilas }}</span>
+                <span class="chip-label">Total filas</span>
+              </div>
+            </div>
+            <div class="summary-chip ok">
+              <mat-icon>check_circle</mat-icon>
+              <div>
+                <span class="chip-num">{{ preview.filasValidas }}</span>
+                <span class="chip-label">Válidas</span>
+              </div>
+            </div>
+            <div class="summary-chip error" *ngIf="preview.filasConError > 0">
+              <mat-icon>cancel</mat-icon>
+              <div>
+                <span class="chip-num">{{ preview.filasConError }}</span>
+                <span class="chip-label">Con error (se omitirán)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Advertencia si hay pendientes en staging -->
+          <div class="alert-warning" *ngIf="preview.pendientesActuales > 0">
+            <mat-icon>warning</mat-icon>
+            <span>
+              Hay <strong>{{ preview.pendientesActuales }}</strong> registros pendientes de migración
+              en la tabla de staging. Al continuar se eliminarán y se reemplazarán con los del nuevo archivo.
+            </span>
+          </div>
+
+          <!-- Tabla de preview -->
+          <div class="preview-table-wrap">
+            <table mat-table [dataSource]="preview.filas" class="preview-table">
+              <ng-container matColumnDef="numFila">
+                <th mat-header-cell *matHeaderCellDef>#</th>
+                <td mat-cell *matCellDef="let f">{{ f.numFila }}</td>
+              </ng-container>
+              <ng-container matColumnDef="personaMro">
+                <th mat-header-cell *matHeaderCellDef>Persona ID</th>
+                <td mat-cell *matCellDef="let f">{{ f.personaMro }}</td>
+              </ng-container>
+              <ng-container matColumnDef="fecha">
+                <th mat-header-cell *matHeaderCellDef>Fecha</th>
+                <td mat-cell *matCellDef="let f">{{ f.fecha }}</td>
+              </ng-container>
+              <ng-container matColumnDef="tareaAsignada">
+                <th mat-header-cell *matHeaderCellDef>Tarea</th>
+                <td mat-cell *matCellDef="let f">{{ f.tareaAsignada }}</td>
+              </ng-container>
+              <ng-container matColumnDef="horasReales">
+                <th mat-header-cell *matHeaderCellDef>H. Reales</th>
+                <td mat-cell *matCellDef="let f">{{ f.horasReales }}</td>
+              </ng-container>
+              <ng-container matColumnDef="horaInicio">
+                <th mat-header-cell *matHeaderCellDef>Inicio</th>
+                <td mat-cell *matCellDef="let f">{{ f.horaInicio }}</td>
+              </ng-container>
+              <ng-container matColumnDef="horaFin">
+                <th mat-header-cell *matHeaderCellDef>Fin</th>
+                <td mat-cell *matCellDef="let f">{{ f.horaFin }}</td>
+              </ng-container>
+              <ng-container matColumnDef="estado">
+                <th mat-header-cell *matHeaderCellDef>Estado</th>
+                <td mat-cell *matCellDef="let f">
+                  <span class="row-badge ok" *ngIf="f.valida">✓ Válida</span>
+                  <span class="row-badge error" *ngIf="!f.valida">✗ Error</span>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="errores">
+                <th mat-header-cell *matHeaderCellDef>Detalle del error</th>
+                <td mat-cell *matCellDef="let f" class="msg-cell error-detail">
+                  {{ f.errores && f.errores.length ? f.errores.join(' · ') : '' }}
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columnasPreview; sticky: true"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnasPreview;"
+                  [class.fila-error]="!row.valida"></tr>
+            </table>
+          </div>
+
+          <div class="step-actions">
+            <button mat-stroked-button matStepperPrevious>
+              <mat-icon>arrow_back</mat-icon> Anterior
+            </button>
+            <button mat-raised-button color="primary"
+                    [disabled]="!puedeEjecutar"
+                    matStepperNext>
+              <mat-icon>arrow_forward</mat-icon> Continuar con {{ preview.filasValidas }} filas válidas
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ══ PASO 3: Confirmar y migrar ════════════════════════════ -->
+      <mat-step label="Confirmar migración">
+        <div class="step-content">
+
+          <div class="confirm-card" *ngIf="preview && !resultado">
+            <mat-icon class="confirm-icon">rocket_launch</mat-icon>
+            <h3>¿Confirmar migración?</h3>
+            <p>Se ejecutarán las siguientes acciones en orden:</p>
+            <ol class="confirm-steps">
+              <li>Limpiar tabla <code>importacion_trabajos</code></li>
+              <li>Cargar <strong>{{ preview?.filasValidas }}</strong> filas válidas del CSV</li>
+              <li>Ejecutar <code>sp_migracion_ahorashombre()</code></li>
+              <li>Los registros existentes de usuarios <strong>no se modificarán</strong></li>
+            </ol>
+            <div class="alert-warning" *ngIf="preview && preview.filasConError > 0">
+              <mat-icon>info</mat-icon>
+              <span>{{ preview.filasConError }} filas con error serán omitidas.</span>
+            </div>
+          </div>
+
+          <div class="loading-center" *ngIf="cargando">
+            <mat-spinner diameter="56"></mat-spinner>
+            <p>Ejecutando migración... por favor espere</p>
+          </div>
+
+          <div class="step-actions" *ngIf="!cargando && !resultado">
+            <button mat-stroked-button matStepperPrevious>
+              <mat-icon>arrow_back</mat-icon> Anterior
+            </button>
+            <button mat-raised-button color="warn" (click)="ejecutarMigracion()">
+              <mat-icon>play_circle</mat-icon> Ejecutar migración
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ══ PASO 4: Resultado ══════════════════════════════════════ -->
+      <mat-step label="Resultado">
+        <div class="step-content" *ngIf="resultado">
+
+          <!-- Tarjetas resumen -->
+          <div class="result-cards">
+            <div class="result-card loaded">
+              <mat-icon>input</mat-icon>
+              <span class="result-num">{{ resultado.cargadas }}</span>
+              <span class="result-label">Cargadas a staging</span>
+            </div>
+            <div class="result-card inserted">
+              <mat-icon>check_circle</mat-icon>
+              <span class="result-num">{{ resultado.insertados }}</span>
+              <span class="result-label">Insertadas en horas_hombre</span>
+            </div>
+            <div class="result-card skipped">
+              <mat-icon>remove_circle_outline</mat-icon>
+              <span class="result-num">{{ resultado.omitidos }}</span>
+              <span class="result-label">Omitidas (ya existían)</span>
+            </div>
+          </div>
+
+          <div class="result-msg">
+            <mat-icon>info</mat-icon> {{ resultado.mensaje }}
+          </div>
+
+          <mat-divider class="divider"></mat-divider>
+
+          <!-- Log detallado -->
+          <h3 class="log-title">
+            <mat-icon>receipt_long</mat-icon> Log de migración
+          </h3>
+
+          <div class="search-row">
+            <input class="search-input" [(ngModel)]="filtroLog"
+                   placeholder="Filtrar log por resultado o mensaje...">
+          </div>
+
+          <div class="log-table-wrap">
+            <table mat-table [dataSource]="logFiltrado" class="log-table">
+              <ng-container matColumnDef="idLog">
+                <th mat-header-cell *matHeaderCellDef>#</th>
+                <td mat-cell *matCellDef="let e">{{ e.idLog }}</td>
+              </ng-container>
+              <ng-container matColumnDef="fechaLog">
+                <th mat-header-cell *matHeaderCellDef>Fecha</th>
+                <td mat-cell *matCellDef="let e">{{ e.fechaLog }}</td>
+              </ng-container>
+              <ng-container matColumnDef="itId">
+                <th mat-header-cell *matHeaderCellDef>ID Origen</th>
+                <td mat-cell *matCellDef="let e">{{ e.itId ?? '—' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="resultado">
+                <th mat-header-cell *matHeaderCellDef>Resultado</th>
+                <td mat-cell *matCellDef="let e">
+                  <span class="log-chip" [ngClass]="claseResultado(e.resultado)">
+                    {{ e.resultado }}
+                  </span>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="mensaje">
+                <th mat-header-cell *matHeaderCellDef>Mensaje</th>
+                <td mat-cell *matCellDef="let e" class="msg-cell">{{ e.mensaje }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columnasLog; sticky: true"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnasLog;"
+                  [class.log-resumen]="row.resultado === 'RESUMEN'"></tr>
+            </table>
+          </div>
+
+          <div class="step-actions">
+            <button mat-raised-button color="primary" (click)="reiniciar()">
+              <mat-icon>refresh</mat-icon> Nueva migración
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+    </mat-stepper>
+  </mat-card>
+
+</div>

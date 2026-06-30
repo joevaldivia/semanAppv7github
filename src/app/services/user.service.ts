@@ -84,6 +84,11 @@ export class UserService {
     return this.http.get<User[]>(`${this.apiUrl}/api/v1/usuarios`);
   }
 
+  /** Lista completa de usuarios — URL correcta relativa al proxy Nginx */
+  getUsuariosList(): Observable<User[]> {
+    return this.http.get<User[]>('/api/v1/usuarios');
+  }
+
   /**
    * Obtiene un usuario por su ID
    */

@@ -7,7 +7,7 @@ import { Workshop } from '../models/workshop'; // Ajusta la ruta
   providedIn: 'root'
 })
 export class WorkshopService {
-private apiUrl = 'http://localhost:8080/api/v1/manpowerres'; // Ajusta la URL
+private apiUrl = '/api/v1/manpowerres';
   constructor(private http: HttpClient) { }
 
    getWorkshops(): Observable<Workshop[]> {

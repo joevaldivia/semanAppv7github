@@ -39,6 +39,13 @@
       </mat-card-content>
     </mat-card>
 
+    <!-- Banner error -->
+    <div *ngIf="errorMessage" style="display:flex;align-items:center;gap:8px;background:#ffebee;border:1px solid #ef9a9a;border-radius:6px;padding:10px 16px;margin-bottom:12px;color:#c62828">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ errorMessage }}</span>
+      <button mat-icon-button (click)="errorMessage=''"><mat-icon>close</mat-icon></button>
+    </div>
+
     <!-- Formulario -->
     <mat-card class="form-card mat-elevation-z2">
       <form #personalForm="ngForm" (ngSubmit)="onSubmit()">
@@ -103,6 +110,17 @@
           <mat-divider class="section-divider"></mat-divider>
           <div class="form-grid-2">
             <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Gerencia</mat-label>
+              <mat-select name="gerencia" [(ngModel)]="personal.gerencia"
+                          (ngModelChange)="onGerenciaChange()">
+                <mat-option value="">— Sin gerencia —</mat-option>
+                <mat-option *ngFor="let g of gerencias" [value]="g.nombreGerencia">
+                  [{{ g.codigoGerencia }}] {{ g.nombreGerencia }}
+                </mat-option>
+              </mat-select>
+              <mat-icon matSuffix>account_tree</mat-icon>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
               <mat-label>Workshop</mat-label>
               <input matInput name="workshop" [(ngModel)]="personal.workshop" required>
               <mat-icon matSuffix>business</mat-icon>
@@ -117,7 +135,55 @@
           </div>
         </div>
 
-        <!-- ════ SECCIÓN 4: Fechas ════════════════════════════ -->
+        <!-- ════ SECCIÓN 4: Cargo / Función ═════════════════ -->
+        <div class="form-section">
+          <h3 class="section-label">
+            <mat-icon>work</mat-icon> Cargo / Función
+          </h3>
+          <mat-divider class="section-divider"></mat-divider>
+          <div class="form-grid-2">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Cargo Principal</mat-label>
+              <mat-select name="cargo" [(ngModel)]="personal.cargo"
+                          [disabled]="!personal.gerencia">
+                <mat-option value="">— Sin cargo —</mat-option>
+                <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+                  [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+                </mat-option>
+              </mat-select>
+              <mat-icon matSuffix>work</mat-icon>
+              <mat-hint *ngIf="!personal.gerencia" style="color:#e65100">
+                Seleccione una gerencia primero
+              </mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Cargo Secundario</mat-label>
+              <mat-select name="cargo2" [(ngModel)]="personal.cargo2"
+                          [disabled]="!personal.gerencia">
+                <mat-option value="">— Sin cargo secundario —</mat-option>
+                <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+                  [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+                </mat-option>
+              </mat-select>
+              <mat-icon matSuffix>work_outline</mat-icon>
+              <mat-hint *ngIf="personal.gerencia" style="color:#666">
+                Opcional — si ejerce dos funciones
+              </mat-hint>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Cargo EASA</mat-label>
+              <mat-select name="cargoEasa" [(ngModel)]="personal.cargoEasa">
+                <mat-option value="">— Sin cargo EASA —</mat-option>
+                <mat-option *ngFor="let e of cargoEasaOpciones" [value]="e">{{ e }}</mat-option>
+              </mat-select>
+              <mat-icon matSuffix>verified_user</mat-icon>
+              <mat-hint style="color:#666">Agencia Europea de Seguridad Aérea — opcional</mat-hint>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- ════ SECCIÓN 5: Fechas ════════════════════════════ -->
         <div class="form-section">
           <h3 class="section-label">
             <mat-icon>calendar_today</mat-icon> Fechas

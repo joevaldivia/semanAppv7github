@@ -1,0 +1,362 @@
+<!-- ══════════════════════════════════════════════════════════
+     ADMINISTRACIÓN DE USUARIOS DEL SISTEMA
+     ══════════════════════════════════════════════════════════ -->
+<div class="page-container">
+
+  <!-- ── Encabezado ──────────────────────────────────────── -->
+  <mat-card class="header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="header-row">
+        <div class="header-info">
+          <div class="header-icon-wrap">
+            <mat-icon class="header-icon">manage_accounts</mat-icon>
+          </div>
+          <div>
+            <h1 class="header-title">Administración de Usuarios</h1>
+            <p class="header-sub">Gestión de accesos al Sistema MRO SEMANSAC</p>
+          </div>
+        </div>
+        <button mat-raised-button color="primary" (click)="abrirNuevo()">
+          <mat-icon>person_add</mat-icon> Nuevo Usuario
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Error ───────────────────────────────────────────── -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button mat-icon-button (click)="errorMessage=''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- ── Formulario Nuevo / Editar Usuario ───────────────── -->
+  <mat-card class="form-card mat-elevation-z3" *ngIf="mostrarForm">
+    <mat-card-content>
+      <div class="form-header">
+        <mat-icon class="form-icon">{{ editando ? 'manage_accounts' : 'person_add' }}</mat-icon>
+        <h2 class="form-title">{{ editando ? 'Editar Usuario' : 'Nuevo Usuario del Sistema' }}</h2>
+      </div>
+      <mat-divider class="form-divider"></mat-divider>
+
+      <!-- ── Selector de Personal ──────────────────────────── -->
+      <div class="personal-selector-wrap">
+        <mat-icon class="personal-sel-icon">person_search</mat-icon>
+        <div class="personal-sel-content">
+          <label class="personal-sel-label">
+            Vincular con Personal SEMANSAC
+          </label>
+          <select class="personal-sel-select"
+                  [value]="usuarioForm.personalId ?? ''"
+                  (change)="onPersonalSeleccionado($event)">
+            <option value="">— Seleccione una persona del listado —</option>
+            <option *ngFor="let p of personalList" [value]="p.id">
+              {{ p.apellido }}, {{ p.nombre }} &nbsp;·&nbsp; DNI: {{ p.dni }}
+            </option>
+          </select>
+          <span class="personal-sel-hint">
+            Al seleccionar, se completan automáticamente nombre, email, DNI y teléfono
+          </span>
+        </div>
+      </div>
+      <mat-divider class="form-divider"></mat-divider>
+
+      <div class="form-grid">
+
+        <!-- Username -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Usuario (login) *</mat-label>
+          <input matInput [(ngModel)]="usuarioForm.username" placeholder="Ej: jperez">
+          <mat-icon matSuffix>account_circle</mat-icon>
+        </mat-form-field>
+
+        <!-- Password -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ editando ? 'Contraseña (vacío = sin cambio)' : 'Contraseña *' }}</mat-label>
+          <input matInput [type]="verPassword ? 'text' : 'password'"
+                 [(ngModel)]="usuarioForm.password_hash"
+                 [placeholder]="editando ? 'Dejar vacío para no cambiar' : 'Mínimo 6 caracteres'">
+          <button mat-icon-button matSuffix type="button" (click)="verPassword = !verPassword">
+            <mat-icon>{{ verPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </mat-form-field>
+
+        <!-- Email -->
+        <mat-form-field appearance="outline" class="full-width"
+                        [class.auto-filled]="usuarioForm.personalId">
+          <mat-label>Email *</mat-label>
+          <input matInput type="email" [(ngModel)]="usuarioForm.email"
+                 placeholder="usuario@semansac.com"
+                 [readonly]="!!usuarioForm.personalId">
+          <mat-icon matSuffix>{{ usuarioForm.personalId ? 'link' : 'email' }}</mat-icon>
+          <mat-hint *ngIf="usuarioForm.personalId">Completado desde Personal</mat-hint>
+        </mat-form-field>
+
+        <!-- Nombre -->
+        <mat-form-field appearance="outline" class="full-width"
+                        [class.auto-filled]="usuarioForm.personalId">
+          <mat-label>Nombre *</mat-label>
+          <input matInput [(ngModel)]="usuarioForm.nombre" placeholder="Nombres"
+                 [readonly]="!!usuarioForm.personalId">
+          <mat-icon matSuffix>{{ usuarioForm.personalId ? 'link' : 'person' }}</mat-icon>
+          <mat-hint *ngIf="usuarioForm.personalId">Completado desde Personal</mat-hint>
+        </mat-form-field>
+
+        <!-- Apellido -->
+        <mat-form-field appearance="outline" class="full-width"
+                        [class.auto-filled]="usuarioForm.personalId">
+          <mat-label>Apellido *</mat-label>
+          <input matInput [(ngModel)]="usuarioForm.apellido" placeholder="Apellidos"
+                 [readonly]="!!usuarioForm.personalId">
+          <mat-icon matSuffix>{{ usuarioForm.personalId ? 'link' : 'person_outline' }}</mat-icon>
+          <mat-hint *ngIf="usuarioForm.personalId">Completado desde Personal</mat-hint>
+        </mat-form-field>
+
+        <!-- DNI -->
+        <mat-form-field appearance="outline" class="full-width"
+                        [class.auto-filled]="usuarioForm.personalId">
+          <mat-label>DNI</mat-label>
+          <input matInput [(ngModel)]="usuarioForm.dni" placeholder="00000000"
+                 [readonly]="!!usuarioForm.personalId">
+          <mat-icon matSuffix>{{ usuarioForm.personalId ? 'link' : 'badge' }}</mat-icon>
+          <mat-hint *ngIf="usuarioForm.personalId">Completado desde Personal</mat-hint>
+        </mat-form-field>
+
+        <!-- Teléfono -->
+        <mat-form-field appearance="outline" class="full-width"
+                        [class.auto-filled]="usuarioForm.personalId">
+          <mat-label>Teléfono</mat-label>
+          <input matInput [(ngModel)]="usuarioForm.telefono" placeholder="999 888 777"
+                 [readonly]="!!usuarioForm.personalId">
+          <mat-icon matSuffix>{{ usuarioForm.personalId ? 'link' : 'phone' }}</mat-icon>
+          <mat-hint *ngIf="usuarioForm.personalId">Completado desde Personal</mat-hint>
+        </mat-form-field>
+
+        <!-- Departamento 1 -->
+        <mat-form-field appearance="outline" class="full-width"
+                        [class.auto-filled]="usuarioForm.personalId && usuarioForm.departamento">
+          <mat-label>Gerencia Principal</mat-label>
+          <select matNativeControl [(ngModel)]="usuarioForm.departamento">
+            <option value="">-- Seleccione --</option>
+            <option *ngFor="let g of gerencias" [value]="g.nombreGerencia">{{ g.nombreGerencia }}</option>
+          </select>
+          <mat-hint *ngIf="usuarioForm.personalId && usuarioForm.departamento">Completado desde Personal</mat-hint>
+        </mat-form-field>
+
+        <!-- Departamento 2 -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Gerencia Secundaria</mat-label>
+          <select matNativeControl [(ngModel)]="usuarioForm.departamento2">
+            <option value="">-- Ninguna --</option>
+            <option *ngFor="let g of gerencias" [value]="g.nombreGerencia">{{ g.nombreGerencia }}</option>
+          </select>
+          <mat-hint>Opcional — si el usuario pertenece a dos gerencias</mat-hint>
+        </mat-form-field>
+
+        <!-- Rol -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Rol del Sistema *</mat-label>
+          <select matNativeControl [(ngModel)]="usuarioForm.rol">
+            <option value="">-- Seleccione --</option>
+            <option value="admin">Administrador</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="usuario">Usuario</option>
+            <option value="gerente">Gerente</option>
+            <option value="invitado">Invitado</option>
+          </select>
+        </mat-form-field>
+
+        <!-- Activo -->
+        <div class="activo-field">
+          <span class="activo-label">Estado de la cuenta</span>
+          <mat-slide-toggle [(ngModel)]="usuarioForm.activo" color="primary">
+            {{ usuarioForm.activo ? 'Cuenta Activa' : 'Cuenta Inactiva' }}
+          </mat-slide-toggle>
+        </div>
+
+      </div>
+
+      <mat-divider class="form-divider"></mat-divider>
+      <div class="form-actions">
+        <button mat-stroked-button color="warn" type="button" (click)="cancelarForm()">
+          <mat-icon>cancel</mat-icon> Cancelar
+        </button>
+        <button mat-raised-button color="primary" type="button"
+                (click)="guardar()" [disabled]="saving">
+          <mat-spinner *ngIf="saving" diameter="18" class="btn-spinner"></mat-spinner>
+          <mat-icon *ngIf="!saving">save</mat-icon>
+          {{ saving ? 'Guardando...' : 'Guardar Usuario' }}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Filtros ──────────────────────────────────────────── -->
+  <mat-card class="filter-card mat-elevation-z1">
+    <mat-card-content>
+      <div class="filter-row">
+        <mat-icon class="filter-icon">filter_list</mat-icon>
+        <span class="filter-label">Filtros</span>
+
+        <!-- Búsqueda texto -->
+        <mat-form-field appearance="outline" class="filter-field filter-search">
+          <mat-label>Buscar usuario</mat-label>
+          <input matInput [ngModel]="filtroBusqueda"
+                 (input)="filtroBusqueda = $any($event.target).value; applyFilters()"
+                 placeholder="Nombre, apellido, usuario, email...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <!-- Departamento -->
+        <mat-form-field appearance="outline" class="filter-field filter-depto">
+          <mat-label>Gerencia / Departamento</mat-label>
+          <select matNativeControl [ngModel]="filtroDepartamento"
+                  (change)="filtroDepartamento = $any($event.target).value; applyFilters()">
+            <option value="">Todas las gerencias</option>
+            <option *ngFor="let g of gerencias" [value]="g.nombreGerencia">
+              {{ g.nombreGerencia }}
+            </option>
+          </select>
+        </mat-form-field>
+
+        <!-- Rol -->
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Rol</mat-label>
+          <select matNativeControl [ngModel]="filtroRol"
+                  (change)="filtroRol = $any($event.target).value; applyFilters()">
+            <option value="">Todos</option>
+            <option value="admin">Administrador</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="usuario">Usuario</option>
+            <option value="gerente">Gerente</option>
+            <option value="invitado">Invitado</option>
+          </select>
+        </mat-form-field>
+
+        <!-- Estado -->
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Estado</mat-label>
+          <select matNativeControl [ngModel]="filtroEstado"
+                  (change)="filtroEstado = $any($event.target).value; applyFilters()">
+            <option value="">Todos</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" (click)="applyFilters()">
+          <mat-icon>search</mat-icon> Buscar
+        </button>
+
+        <button mat-stroked-button color="warn" *ngIf="hayFiltroActivo" (click)="clearFilters()">
+          <mat-icon>filter_list_off</mat-icon> Limpiar
+        </button>
+
+        <span class="result-count" *ngIf="hayFiltroActivo">
+          {{ filteredUsuarios.length }} resultado(s)
+        </span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Spinner ──────────────────────────────────────────── -->
+  <div class="loading-wrap" *ngIf="loading">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p>Cargando usuarios...</p>
+  </div>
+
+  <!-- ── Tabla ────────────────────────────────────────────── -->
+  <mat-card class="table-card mat-elevation-z2" *ngIf="!loading">
+    <mat-card-content class="table-content">
+      <table mat-table [dataSource]="filteredUsuarios" class="usuarios-table">
+
+        <!-- Username -->
+        <ng-container matColumnDef="username">
+          <th mat-header-cell *matHeaderCellDef>Usuario</th>
+          <td mat-cell *matCellDef="let u">
+            <div class="username-cell">
+              <mat-icon class="row-icon">account_circle</mat-icon>
+              <strong>{{ u.username }}</strong>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Nombre Completo -->
+        <ng-container matColumnDef="nombreCompleto">
+          <th mat-header-cell *matHeaderCellDef>Nombre Completo</th>
+          <td mat-cell *matCellDef="let u">{{ getNombreCompleto(u) }}</td>
+        </ng-container>
+
+        <!-- Email -->
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>Email</th>
+          <td mat-cell *matCellDef="let u">
+            <div class="email-cell">
+              <mat-icon class="small-icon">email</mat-icon>
+              {{ u.email }}
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Departamento -->
+        <ng-container matColumnDef="departamento">
+          <th mat-header-cell *matHeaderCellDef>Departamento</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="depto-text">{{ u.departamento || '—' }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Rol -->
+        <ng-container matColumnDef="rol">
+          <th mat-header-cell *matHeaderCellDef>Rol</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="rol-chip" [ngClass]="getRolClass(u.rol)">
+              <mat-icon class="chip-icon">
+                {{ u.rol === 'admin' ? 'admin_panel_settings' : u.rol === 'supervisor' ? 'manage_accounts' : u.rol === 'gerente' ? 'business_center' : 'person' }}
+              </mat-icon>
+              {{ u.rol === 'admin' ? 'Administrador' : u.rol === 'supervisor' ? 'Supervisor' : u.rol === 'gerente' ? 'Gerente' : u.rol === 'invitado' ? 'Invitado' : 'Usuario' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Estado -->
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="estado-chip" [ngClass]="getEstadoClass(u.activo)">
+              <mat-icon class="chip-icon">{{ u.activo ? 'check_circle' : 'cancel' }}</mat-icon>
+              {{ u.activo ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Acciones -->
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef class="col-actions">Acciones</th>
+          <td mat-cell *matCellDef="let u" class="col-actions">
+            <button mat-icon-button color="primary"
+                    matTooltip="Editar usuario" (click)="abrirEditar(u)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn"
+                    matTooltip="Eliminar usuario" (click)="eliminar(u)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="usuario-row"></tr>
+      </table>
+
+      <div class="empty-state" *ngIf="filteredUsuarios.length === 0">
+        <mat-icon class="empty-icon">manage_accounts</mat-icon>
+        <p>No se encontraron usuarios del sistema</p>
+        <button mat-raised-button color="primary" (click)="abrirNuevo()">
+          <mat-icon>person_add</mat-icon> Crear primer usuario
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+</div>

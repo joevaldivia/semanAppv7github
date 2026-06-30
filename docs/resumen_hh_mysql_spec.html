@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>Especificación — Resumen Horas Hombre (MySQL)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #212121; background: #fff; padding: 32px 40px; }
+  h1 { font-size: 1.5rem; color: #8E0000; border-bottom: 3px solid #8E0000; padding-bottom: 8px; margin-bottom: 6px; }
+  .subtitle { color: #757575; font-size: 0.85rem; margin-bottom: 28px; }
+  h2 { font-size: 1.1rem; color: #fff; background: #8E0000; padding: 8px 14px; border-radius: 6px 6px 0 0; margin-top: 28px; }
+  h3 { font-size: 0.95rem; color: #8E0000; margin: 16px 0 6px; }
+  .card { border: 1px solid #e0e0e0; border-radius: 0 0 6px 6px; padding: 16px 20px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.82rem; }
+  th { background: #f5f5f5; text-align: left; padding: 7px 10px; border: 1px solid #e0e0e0; font-weight: 600; color: #424242; }
+  td { padding: 6px 10px; border: 1px solid #e0e0e0; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 0.78rem; line-height: 1.6; margin: 10px 0; white-space: pre-wrap; }
+  .kw  { color: #569cd6; font-weight: bold; }
+  .fn  { color: #dcdcaa; }
+  .cm  { color: #6a9955; font-style: italic; }
+  .str { color: #ce9178; }
+  .num { color: #b5cea8; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+  .badge-fn  { background:#e8f0fe; color:#1565c0; }
+  .badge-sp  { background:#e8f5e9; color:#2e7d32; }
+  .badge-ok  { background:#e8f5e9; color:#2e7d32; }
+  .badge-warn{ background:#fff8e1; color:#e65100; }
+  .flow { display:flex; gap:0; align-items:stretch; margin:14px 0; flex-wrap:wrap; }
+  .flow-step { flex:1; min-width:160px; border:1px solid #e0e0e0; border-radius:6px; padding:12px 14px; margin:4px; background:#fafafa; }
+  .flow-step .num-step { font-size:1.4rem; font-weight:700; color:#8E0000; }
+  .flow-step .title-step { font-weight:600; font-size:0.88rem; color:#212121; margin:4px 0 2px; }
+  .flow-step .desc-step  { font-size:0.78rem; color:#616161; line-height:1.5; }
+  .arrow { display:flex; align-items:center; font-size:1.4rem; color:#BDBDBD; padding:0 2px; }
+  .alert-box { background:#fff8e1; border-left:4px solid #F9A825; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; font-size:0.85rem; color:#e65100; }
+  .info-box  { background:#e8f0fe; border-left:4px solid #1565C0; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; font-size:0.85rem; color:#1a237e; }
+  .ok-box    { background:#e8f5e9; border-left:4px solid #2e7d32; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; font-size:0.85rem; color:#1b5e20; }
+  .section-num { color:#8E0000; font-weight:700; margin-right:4px; }
+  @media print {
+    body { padding: 16px 20px; font-size: 12px; }
+    pre  { font-size: 0.72rem; }
+    h2   { break-before: auto; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Resumen Horas Hombre — Especificación MySQL</h1>
+<p class="subtitle">SEMANSAC MRO · SemanApp v7 · Generado 2026-06-07</p>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2>1. Tabla objetivo</h2>
+<div class="card">
+  <h3>RESUMEN_HORASHOMBRE_MES</h3>
+  <p>Tabla de resumen mensual por workshop. Es la fuente de datos de la página <strong>Resumen Horas Hombre</strong> en la aplicación Angular. Se popula y actualiza exclusivamente mediante los dos stored procedures descritos más abajo.</p>
+  <table>
+    <tr><th>Columna</th><th>Tipo</th><th>Descripción</th><th>Fuente</th></tr>
+    <tr><td>mes</td><td>VARCHAR(7)</td><td>Período en formato YYYY-MM</td><td>Calculado por el SP</td></tr>
+    <tr><td>workshop</td><td>VARCHAR(100)</td><td>Nombre del taller</td><td>personal_mro.workshop</td></tr>
+    <tr><td>num_mecanicos</td><td>INT</td><td>Mecánicos ACTIVOS asignados al workshop</td><td>COUNT(*) desde personal_mro</td></tr>
+    <tr><td>h_available</td><td>DECIMAL</td><td>Horas disponibles = num_mec × días_hábiles × 8</td><td>Calculado</td></tr>
+    <tr><td>h_estimated</td><td>DECIMAL</td><td>Suma de horas_programadas del mes</td><td>horas_hombre</td></tr>
+    <tr><td>h_real</td><td>DECIMAL</td><td>Suma de horas_reales del mes</td><td>horas_hombre</td></tr>
+    <tr><td>porcentaje_ocupacion</td><td>DOUBLE</td><td>h_real / h_available × 100</td><td>Calculado</td></tr>
+    <tr><td>porcentaje_desviacion</td><td>DOUBLE</td><td>100 − porcentaje_ocupacion</td><td>Calculado</td></tr>
+    <tr><td>total_ordenes</td><td>INT</td><td>Cantidad de registros en horas_hombre ese mes</td><td>COUNT(*) desde horas_hombre</td></tr>
+    <tr><td>fecha_actualizacion</td><td>DATETIME</td><td>Última vez que el SP actualizó esta fila</td><td>NOW()</td></tr>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2>2. Componentes MySQL y responsabilidades</h2>
+<div class="card">
+
+  <h3><span class="badge badge-fn">FUNCIÓN</span> &nbsp; fn_contar_mecanicos_comp ( p_workshop )</h3>
+  <table>
+    <tr><th>Parámetro</th><th>Tipo</th><th>Descripción</th></tr>
+    <tr><td>p_workshop</td><td>VARCHAR(100)</td><td>Nombre del taller a consultar</td></tr>
+  </table>
+  <p style="margin:8px 0"><strong>Retorna:</strong> INT — cantidad de mecánicos con estado = 'ACTIVO' en ese workshop.</p>
+  <p><strong>Fuente:</strong> tabla <code>personal_mro</code> (no horas_hombre).<br>
+     <strong>Propósito:</strong> devolver la <em>capacidad</em> del workshop (cuántos mecánicos están asignados), independientemente de si registraron o no horas en un mes determinado. Esto garantiza que todos los workshops aparezcan en el resumen aunque no tengan actividad.</p>
+  <div class="ok-box">✔ Usada por: <strong>sp_backfill_resumen_mes</strong></div>
+
+  <pre><span class="kw">DROP FUNCTION IF EXISTS</span> semanmro.fn_contar_mecanicos_comp;
+
+<span class="kw">DELIMITER</span> $$
+
+<span class="kw">CREATE DEFINER</span>=`root`@`localhost` <span class="kw">FUNCTION</span> `semanmro`.`fn_contar_mecanicos_comp`(
+    p_workshop <span class="kw">VARCHAR</span>(<span class="num">100</span>)
+) <span class="kw">RETURNS INT</span>
+    <span class="kw">READS SQL DATA</span>
+<span class="kw">BEGIN</span>
+    <span class="kw">DECLARE</span> v_total <span class="kw">INT DEFAULT</span> <span class="num">0</span>;
+    <span class="kw">SELECT</span> <span class="fn">COUNT</span>(*)
+    <span class="kw">INTO</span>   v_total
+    <span class="kw">FROM</span>   semanmro.personal_mro
+    <span class="kw">WHERE</span>  workshop = p_workshop
+      <span class="kw">AND</span>  estado   = <span class="str">'ACTIVO'</span>;
+    <span class="kw">RETURN IFNULL</span>(v_total, <span class="num">0</span>);
+<span class="kw">END</span>$$
+
+<span class="kw">DELIMITER</span> ;</pre>
+
+  <hr style="margin:20px 0; border-color:#f0f0f0">
+
+  <h3><span class="badge badge-sp">SP</span> &nbsp; sp_backfill_resumen_mes ( p_fecha_inicio )</h3>
+  <table>
+    <tr><th>Parámetro</th><th>Tipo</th><th>Descripción</th></tr>
+    <tr><td>p_fecha_inicio</td><td>DATE</td><td>Fecha desde la cual recalcular (ej: '2026-01-01'). NULL = desde el primer registro.</td></tr>
+  </table>
+  <p style="margin:8px 0"><strong>Propósito:</strong> recálculo masivo histórico. Recorre <em>todos los workshops activos</em> × <em>todos los meses</em> desde la fecha de inicio hasta hoy. Por cada combinación workshop+mes inserta o actualiza una fila en RESUMEN_HORASHOMBRE_MES.<br>
+  Usa <code>ON DUPLICATE KEY UPDATE</code> — es <strong>idempotente</strong>: se puede ejecutar múltiples veces sin duplicar datos.</p>
+  <div class="info-box">📌 Cuándo usarlo: al inicializar el sistema, después de una corrección masiva de datos históricos, o desde el botón <strong>"Recalcular Resumen"</strong> en la aplicación Angular (solo visible para administradores).</div>
+
+  <pre><span class="kw">DROP PROCEDURE IF EXISTS</span> semanmro.sp_backfill_resumen_mes;
+
+<span class="kw">DELIMITER</span> $$
+
+<span class="kw">CREATE DEFINER</span>=`root`@`localhost` <span class="kw">PROCEDURE</span> `sp_backfill_resumen_mes`(
+    <span class="kw">IN</span> p_fecha_inicio <span class="kw">DATE</span>
+)
+<span class="kw">BEGIN</span>
+    <span class="kw">DECLARE</span> v_fecha_inicio   <span class="kw">DATE</span>;
+    <span class="kw">DECLARE</span> v_done           <span class="kw">INT</span>          <span class="kw">DEFAULT FALSE</span>;
+    <span class="kw">DECLARE</span> v_workshop       <span class="kw">VARCHAR</span>(<span class="num">100</span>);
+    <span class="kw">DECLARE</span> v_n              <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_fecha_mes      <span class="kw">DATE</span>;
+    <span class="kw">DECLARE</span> v_mes_fmt        <span class="kw">VARCHAR</span>(<span class="num">7</span>);
+    <span class="kw">DECLARE</span> v_mes_num        <span class="kw">VARCHAR</span>(<span class="num">2</span>);
+    <span class="kw">DECLARE</span> v_anio           <span class="kw">VARCHAR</span>(<span class="num">4</span>);
+    <span class="kw">DECLARE</span> v_num_mec        <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_h_est          <span class="kw">DECIMAL</span>(<span class="num">10</span>,<span class="num">2</span>);  <span class="cm">-- DECIMAL evita truncar decimales</span>
+    <span class="kw">DECLARE</span> v_h_avail        <span class="kw">DECIMAL</span>(<span class="num">10</span>,<span class="num">2</span>);
+    <span class="kw">DECLARE</span> v_h_real         <span class="kw">DECIMAL</span>(<span class="num">10</span>,<span class="num">2</span>);
+    <span class="kw">DECLARE</span> v_tot_ord        <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_pct_ocup       <span class="kw">DOUBLE</span>;
+    <span class="kw">DECLARE</span> v_pct_desv       <span class="kw">DOUBLE</span>;
+    <span class="kw">DECLARE</span> v_rows           <span class="kw">INT</span>          <span class="kw">DEFAULT</span> <span class="num">0</span>;
+
+    <span class="cm">-- Cursor: todos los workshops con mecánicos activos</span>
+    <span class="kw">DECLARE</span> cur <span class="kw">CURSOR FOR</span>
+        <span class="kw">SELECT DISTINCT</span> workshop
+        <span class="kw">FROM</span>   semanmro.personal_mro
+        <span class="kw">WHERE</span>  workshop <span class="kw">IS NOT NULL AND</span> workshop != <span class="str">''</span> <span class="kw">AND</span> estado = <span class="str">'ACTIVO'</span>
+        <span class="kw">ORDER BY</span> workshop;
+
+    <span class="kw">DECLARE CONTINUE HANDLER FOR NOT FOUND SET</span> v_done = <span class="kw">TRUE</span>;
+
+    <span class="cm">-- Resolver fecha de inicio</span>
+    <span class="kw">IF</span> p_fecha_inicio <span class="kw">IS NULL THEN</span>
+        <span class="kw">SELECT</span> <span class="fn">DATE_FORMAT</span>(<span class="fn">MIN</span>(fecha_trabajo), <span class="str">'%Y-%m-01'</span>)
+        <span class="kw">INTO</span>   v_fecha_inicio
+        <span class="kw">FROM</span>   semanmro.horas_hombre;
+        <span class="kw">IF</span> v_fecha_inicio <span class="kw">IS NULL THEN</span>
+            <span class="kw">SET</span> v_fecha_inicio = <span class="fn">DATE_FORMAT</span>(<span class="fn">CURDATE</span>(), <span class="str">'%Y-01-01'</span>);
+        <span class="kw">END IF</span>;
+    <span class="kw">ELSE</span>
+        <span class="kw">SET</span> v_fecha_inicio = p_fecha_inicio;
+    <span class="kw">END IF</span>;
+
+    <span class="cm">-- Limpiar filas huérfanas (workshops eliminados de personal_mro)</span>
+    <span class="kw">DELETE FROM</span> semanmro.RESUMEN_HORASHOMBRE_MES
+    <span class="kw">WHERE</span> workshop <span class="kw">NOT IN</span> (
+        <span class="kw">SELECT DISTINCT</span> workshop <span class="kw">FROM</span> semanmro.personal_mro
+        <span class="kw">WHERE</span> workshop <span class="kw">IS NOT NULL AND</span> workshop != <span class="str">''</span>
+    );
+
+    <span class="kw">OPEN</span> cur;
+    ws_loop: <span class="kw">LOOP</span>
+        <span class="kw">FETCH</span> cur <span class="kw">INTO</span> v_workshop;
+        <span class="kw">IF</span> v_done <span class="kw">THEN LEAVE</span> ws_loop; <span class="kw">END IF</span>;
+
+        <span class="kw">SET</span> v_n = <span class="num">0</span>;
+        month_loop: <span class="kw">LOOP</span>
+            <span class="kw">SET</span> v_fecha_mes = <span class="fn">DATE_ADD</span>(v_fecha_inicio, <span class="kw">INTERVAL</span> v_n <span class="kw">MONTH</span>);
+            <span class="kw">IF</span> v_fecha_mes > <span class="fn">LAST_DAY</span>(<span class="fn">CURDATE</span>()) <span class="kw">THEN LEAVE</span> month_loop; <span class="kw">END IF</span>;
+
+            <span class="kw">SET</span> v_mes_fmt  = semanmro.<span class="fn">fn_formato_mes_comp</span>(v_fecha_mes);
+            <span class="kw">SET</span> v_mes_num  = <span class="fn">DATE_FORMAT</span>(v_fecha_mes, <span class="str">'%m'</span>);
+            <span class="kw">SET</span> v_anio     = <span class="fn">DATE_FORMAT</span>(v_fecha_mes, <span class="str">'%Y'</span>);
+
+            <span class="cm">-- num_mecanicos: capacidad del workshop (desde personal_mro)</span>
+            <span class="kw">SET</span> v_num_mec  = semanmro.<span class="fn">fn_contar_mecanicos_comp</span>(v_workshop);
+            <span class="kw">SET</span> v_h_est    = semanmro.<span class="fn">fn_horas_estimated_comp</span>(v_mes_num, v_anio) * v_num_mec;
+            <span class="kw">SET</span> v_h_avail  = semanmro.<span class="fn">fn_horas_available_comp</span>(v_mes_num, v_anio) * v_num_mec;
+            <span class="cm">-- h_real y total_ordenes: actividad real (desde horas_hombre)</span>
+            <span class="kw">SET</span> v_h_real   = semanmro.<span class="fn">fn_horas_reales_comp</span>(v_workshop, v_mes_num, v_anio);
+            <span class="kw">SET</span> v_tot_ord  = semanmro.<span class="fn">fn_total_ordenes_comp</span>(v_workshop, v_mes_num, v_anio);
+            <span class="kw">SET</span> v_pct_ocup = semanmro.<span class="fn">fn_pct_ocupacion_comp</span>(v_h_avail, v_h_real);
+            <span class="kw">SET</span> v_pct_desv = semanmro.<span class="fn">fn_pct_desviacion_comp</span>(v_h_avail, v_h_real);
+
+            <span class="kw">INSERT INTO</span> semanmro.RESUMEN_HORASHOMBRE_MES (
+                mes, workshop, num_mecanicos, h_available, h_estimated, h_real,
+                porcentaje_ocupacion, porcentaje_desviacion, total_ordenes, fecha_actualizacion
+            ) <span class="kw">VALUES</span> (
+                v_mes_fmt, v_workshop, v_num_mec, v_h_avail, v_h_est, v_h_real,
+                v_pct_ocup, v_pct_desv, v_tot_ord, <span class="fn">NOW</span>()
+            )
+            <span class="kw">ON DUPLICATE KEY UPDATE</span>
+                num_mecanicos         = v_num_mec,
+                h_available           = v_h_avail,
+                h_estimated           = v_h_est,
+                h_real                = v_h_real,
+                porcentaje_ocupacion  = v_pct_ocup,
+                porcentaje_desviacion = v_pct_desv,
+                total_ordenes         = v_tot_ord,
+                fecha_actualizacion   = <span class="fn">NOW</span>();
+
+            <span class="kw">SET</span> v_rows = v_rows + <span class="num">1</span>;
+            <span class="kw">SET</span> v_n    = v_n    + <span class="num">1</span>;
+        <span class="kw">END LOOP</span> month_loop;
+
+    <span class="kw">END LOOP</span> ws_loop;
+    <span class="kw">CLOSE</span> cur;
+
+    <span class="kw">SELECT</span>
+        v_fecha_inicio                                            <span class="kw">AS</span> fecha_inicio_backfill,
+        <span class="fn">CURDATE</span>()                                                 <span class="kw">AS</span> fecha_fin_backfill,
+        v_rows                                                    <span class="kw">AS</span> combinaciones_procesadas,
+        (<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">FROM</span> semanmro.RESUMEN_HORASHOMBRE_MES)  <span class="kw">AS</span> total_filas_tabla;
+<span class="kw">END</span>$$
+
+<span class="kw">DELIMITER</span> ;</pre>
+
+  <hr style="margin:20px 0; border-color:#f0f0f0">
+
+  <h3><span class="badge badge-sp">SP</span> &nbsp; sp_actualizar_resumen_mes ( p_mes )</h3>
+  <table>
+    <tr><th>Parámetro</th><th>Tipo</th><th>Descripción</th></tr>
+    <tr><td>p_mes</td><td>VARCHAR(7)</td><td>Mes a recalcular en formato YYYY-MM (ej: '2026-06')</td></tr>
+  </table>
+  <p style="margin:8px 0"><strong>Propósito:</strong> actualización puntual de <em>un solo mes</em>. El backend Spring Boot lo llama automáticamente cada vez que se guarda o edita un registro de horas hombre. Recalcula solo el mes afectado para mantener el resumen al día en tiempo real.<br>
+  Usa <strong>DELETE + INSERT</strong> (no upsert): borra todas las filas del mes y las recalcula desde cero con LEFT JOIN desde personal_mro, garantizando que todos los workshops aparezcan aunque no tengan actividad ese mes.</p>
+  <div class="alert-box">⚡ Cuándo se ejecuta: <strong>automáticamente</strong> desde el backend, después de cada POST/PUT/DELETE en horas_hombre. El usuario <strong>no lo ejecuta manualmente</strong>.</div>
+
+  <pre><span class="kw">DROP PROCEDURE IF EXISTS</span> semanmro.sp_actualizar_resumen_mes;
+
+<span class="kw">DELIMITER</span> $$
+
+<span class="kw">CREATE DEFINER</span>=`root`@`localhost` <span class="kw">PROCEDURE</span> `sp_actualizar_resumen_mes`(<span class="kw">IN</span> p_mes <span class="kw">VARCHAR</span>(<span class="num">7</span>))
+<span class="kw">BEGIN</span>
+    <span class="kw">DECLARE</span> v_ano          <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_mes          <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_first_day    <span class="kw">DATE</span>;
+    <span class="kw">DECLARE</span> v_total_days   <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_offset       <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_sundays      <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_dias_habiles <span class="kw">INT</span>;
+
+    <span class="kw">SET</span> v_ano = <span class="fn">CAST</span>(<span class="fn">SUBSTRING_INDEX</span>(p_mes, <span class="str">'-'</span>, <span class="num">1</span>) <span class="kw">AS UNSIGNED</span>);
+    <span class="kw">SET</span> v_mes = <span class="fn">CAST</span>(<span class="fn">SUBSTRING_INDEX</span>(p_mes, <span class="str">'-'</span>, <span class="num">-1</span>) <span class="kw">AS UNSIGNED</span>);
+
+    <span class="cm">-- Calcular días hábiles del mes (Lunes a Sábado)</span>
+    <span class="kw">SET</span> v_first_day    = <span class="fn">DATE</span>(<span class="fn">CONCAT</span>(v_ano, <span class="str">'-'</span>, <span class="fn">LPAD</span>(v_mes, <span class="num">2</span>, <span class="str">'0'</span>), <span class="str">'-01'</span>));
+    <span class="kw">SET</span> v_total_days   = <span class="fn">DAY</span>(<span class="fn">LAST_DAY</span>(v_first_day));
+    <span class="kw">SET</span> v_offset       = <span class="fn">MOD</span>(<span class="num">8</span> - <span class="fn">DAYOFWEEK</span>(v_first_day), <span class="num">7</span>);
+    <span class="kw">SET</span> v_sundays      = <span class="fn">FLOOR</span>((v_total_days - v_offset + <span class="num">6</span>) / <span class="num">7</span>);
+    <span class="kw">SET</span> v_dias_habiles = v_total_days - v_sundays;
+
+    <span class="cm">-- Borrar y recalcular el mes completo</span>
+    <span class="kw">DELETE FROM</span> resumen_horashombre_mes <span class="kw">WHERE</span> mes = p_mes;
+
+    <span class="kw">INSERT INTO</span> resumen_horashombre_mes (
+        mes, workshop, num_mecanicos, h_available,
+        h_estimated, h_real, porcentaje_ocupacion,
+        porcentaje_desviacion, total_ordenes
+    )
+    <span class="kw">SELECT</span>
+        p_mes,
+        pm.workshop,
+        pm.num_mec                                                           <span class="kw">AS</span> num_mecanicos,
+        pm.num_mec * v_dias_habiles * <span class="num">8</span>                                     <span class="kw">AS</span> h_available,
+        <span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_programadas), <span class="num">0</span>)                              <span class="kw">AS</span> h_estimated,
+        <span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_reales), <span class="num">0</span>)                                  <span class="kw">AS</span> h_real,
+        <span class="fn">ROUND</span>(<span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_reales), <span class="num">0</span>)
+              / <span class="fn">NULLIF</span>(pm.num_mec * v_dias_habiles * <span class="num">8</span>, <span class="num">0</span>) * <span class="num">100</span>, <span class="num">2</span>)       <span class="kw">AS</span> porcentaje_ocupacion,
+        <span class="fn">ROUND</span>(<span class="num">100</span> - <span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_reales), <span class="num">0</span>)
+              / <span class="fn">NULLIF</span>(pm.num_mec * v_dias_habiles * <span class="num">8</span>, <span class="num">0</span>) * <span class="num">100</span>, <span class="num">2</span>)     <span class="kw">AS</span> porcentaje_desviacion,
+        <span class="fn">COUNT</span>(h.id)                                                          <span class="kw">AS</span> total_ordenes
+    <span class="kw">FROM</span> (
+        <span class="cm">-- Todos los workshops activos con su número de mecánicos</span>
+        <span class="kw">SELECT</span> workshop, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> num_mec
+        <span class="kw">FROM</span>   semanmro.personal_mro
+        <span class="kw">WHERE</span>  workshop <span class="kw">IS NOT NULL AND</span> workshop != <span class="str">''</span> <span class="kw">AND</span> estado = <span class="str">'ACTIVO'</span>
+        <span class="kw">GROUP BY</span> workshop
+    ) pm
+    <span class="kw">LEFT JOIN</span> semanmro.horas_hombre h
+           <span class="kw">ON</span>  h.workshop            = pm.workshop
+           <span class="kw">AND</span> <span class="fn">YEAR</span>(h.fecha_trabajo)  = v_ano
+           <span class="kw">AND</span> <span class="fn">MONTH</span>(h.fecha_trabajo) = v_mes
+    <span class="kw">GROUP BY</span> pm.workshop, pm.num_mec;
+
+<span class="kw">END</span>$$
+
+<span class="kw">DELIMITER</span> ;</pre>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2>3. Orden de ejecución</h2>
+<div class="card">
+
+  <h3>3A — Instalación inicial o reconstrucción total</h3>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="num-step">1</div>
+      <div class="title-step">Crear la función</div>
+      <div class="desc-step">Ejecutar el código de <strong>fn_contar_mecanicos_comp</strong>. Sin esto, los SPs fallan con Error 1318.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">2</div>
+      <div class="title-step">Crear sp_actualizar_resumen_mes</div>
+      <div class="desc-step">Se puede crear en cualquier orden respecto al backfill.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">3</div>
+      <div class="title-step">Crear sp_backfill_resumen_mes</div>
+      <div class="desc-step">Debe crearse DESPUÉS de la función (paso 1).</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">4</div>
+      <div class="title-step">Ejecutar el backfill</div>
+      <div class="desc-step"><code>CALL sp_backfill_resumen_mes('2026-01-01');</code> Pobla toda la tabla desde enero.</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:20px">3B — Operación normal (día a día)</h3>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="num-step">1</div>
+      <div class="title-step">Usuario guarda horas</div>
+      <div class="desc-step">Desde la app Angular, el mecánico registra sus horas hombre.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">2</div>
+      <div class="title-step">Backend llama al SP</div>
+      <div class="desc-step">Spring Boot ejecuta <strong>sp_actualizar_resumen_mes('YYYY-MM')</strong> automáticamente.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">3</div>
+      <div class="title-step">Tabla actualizada</div>
+      <div class="desc-step">La página Resumen refleja los nuevos datos en tiempo real.</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:20px">3C — Corrección masiva de datos históricos</h3>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="num-step">1</div>
+      <div class="title-step">Corregir los datos</div>
+      <div class="desc-step">Editar/eliminar registros en horas_hombre directamente.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">2</div>
+      <div class="title-step">Abrir la app Angular</div>
+      <div class="desc-step">Ir a Resumen Horas Hombre → botón <strong>"Recalcular Resumen"</strong>.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">3</div>
+      <div class="title-step">Seleccionar mes inicio</div>
+      <div class="desc-step">Elegir el mes más antiguo afectado y presionar <strong>Ejecutar</strong>.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-step">
+      <div class="num-step">4</div>
+      <div class="title-step">Tabla reconstruida</div>
+      <div class="desc-step">El SP recalcula todos los meses desde ese punto hasta hoy.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2>4. Script completo de instalación</h2>
+<div class="card">
+  <p>Copiar y ejecutar en MySQL Workbench en este orden exacto:</p>
+  <pre><span class="cm">-- ══════════════════════════════════════════════════
+-- PASO 1: Seleccionar base de datos
+-- ══════════════════════════════════════════════════</span>
+<span class="kw">USE</span> semanmro;
+
+<span class="cm">-- ══════════════════════════════════════════════════
+-- PASO 2: Función (debe ir antes que los SPs)
+-- ══════════════════════════════════════════════════</span>
+<span class="kw">DROP FUNCTION IF EXISTS</span> semanmro.fn_contar_mecanicos_comp;
+
+<span class="kw">DELIMITER</span> $$
+<span class="kw">CREATE DEFINER</span>=`root`@`localhost` <span class="kw">FUNCTION</span> `semanmro`.`fn_contar_mecanicos_comp`(
+    p_workshop <span class="kw">VARCHAR</span>(<span class="num">100</span>)
+) <span class="kw">RETURNS INT READS SQL DATA</span>
+<span class="kw">BEGIN</span>
+    <span class="kw">DECLARE</span> v_total <span class="kw">INT DEFAULT</span> <span class="num">0</span>;
+    <span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">INTO</span> v_total
+    <span class="kw">FROM</span>   semanmro.personal_mro
+    <span class="kw">WHERE</span>  workshop = p_workshop <span class="kw">AND</span> estado = <span class="str">'ACTIVO'</span>;
+    <span class="kw">RETURN IFNULL</span>(v_total, <span class="num">0</span>);
+<span class="kw">END</span>$$
+<span class="kw">DELIMITER</span> ;
+
+<span class="cm">-- ══════════════════════════════════════════════════
+-- PASO 3: SP actualización puntual (1 mes)
+-- ══════════════════════════════════════════════════</span>
+<span class="kw">DROP PROCEDURE IF EXISTS</span> semanmro.sp_actualizar_resumen_mes;
+
+<span class="kw">DELIMITER</span> $$
+<span class="kw">CREATE DEFINER</span>=`root`@`localhost` <span class="kw">PROCEDURE</span> `sp_actualizar_resumen_mes`(<span class="kw">IN</span> p_mes <span class="kw">VARCHAR</span>(<span class="num">7</span>))
+<span class="kw">BEGIN</span>
+    <span class="kw">DECLARE</span> v_ano <span class="kw">INT</span>; <span class="kw">DECLARE</span> v_mes <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_first_day <span class="kw">DATE</span>; <span class="kw">DECLARE</span> v_total_days <span class="kw">INT</span>;
+    <span class="kw">DECLARE</span> v_offset <span class="kw">INT</span>; <span class="kw">DECLARE</span> v_sundays <span class="kw">INT</span>; <span class="kw">DECLARE</span> v_dias_habiles <span class="kw">INT</span>;
+    <span class="kw">SET</span> v_ano = <span class="fn">CAST</span>(<span class="fn">SUBSTRING_INDEX</span>(p_mes,<span class="str">'-'</span>,<span class="num">1</span>) <span class="kw">AS UNSIGNED</span>);
+    <span class="kw">SET</span> v_mes = <span class="fn">CAST</span>(<span class="fn">SUBSTRING_INDEX</span>(p_mes,<span class="str">'-'</span>,<span class="num">-1</span>) <span class="kw">AS UNSIGNED</span>);
+    <span class="kw">SET</span> v_first_day    = <span class="fn">DATE</span>(<span class="fn">CONCAT</span>(v_ano,<span class="str">'-'</span>,<span class="fn">LPAD</span>(v_mes,<span class="num">2</span>,<span class="str">'0'</span>),<span class="str">'-01'</span>));
+    <span class="kw">SET</span> v_total_days   = <span class="fn">DAY</span>(<span class="fn">LAST_DAY</span>(v_first_day));
+    <span class="kw">SET</span> v_offset       = <span class="fn">MOD</span>(<span class="num">8</span> - <span class="fn">DAYOFWEEK</span>(v_first_day), <span class="num">7</span>);
+    <span class="kw">SET</span> v_sundays      = <span class="fn">FLOOR</span>((v_total_days - v_offset + <span class="num">6</span>) / <span class="num">7</span>);
+    <span class="kw">SET</span> v_dias_habiles = v_total_days - v_sundays;
+    <span class="kw">DELETE FROM</span> resumen_horashombre_mes <span class="kw">WHERE</span> mes = p_mes;
+    <span class="kw">INSERT INTO</span> resumen_horashombre_mes (
+        mes, workshop, num_mecanicos, h_available, h_estimated, h_real,
+        porcentaje_ocupacion, porcentaje_desviacion, total_ordenes)
+    <span class="kw">SELECT</span> p_mes, pm.workshop, pm.num_mec, pm.num_mec*v_dias_habiles*<span class="num">8</span>,
+        <span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_programadas),<span class="num">0</span>), <span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_reales),<span class="num">0</span>),
+        <span class="fn">ROUND</span>(<span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_reales),<span class="num">0</span>)/<span class="fn">NULLIF</span>(pm.num_mec*v_dias_habiles*<span class="num">8</span>,<span class="num">0</span>)*<span class="num">100</span>,<span class="num">2</span>),
+        <span class="fn">ROUND</span>(<span class="num">100</span>-<span class="fn">COALESCE</span>(<span class="fn">SUM</span>(h.horas_reales),<span class="num">0</span>)/<span class="fn">NULLIF</span>(pm.num_mec*v_dias_habiles*<span class="num">8</span>,<span class="num">0</span>)*<span class="num">100</span>,<span class="num">2</span>),
+        <span class="fn">COUNT</span>(h.id)
+    <span class="kw">FROM</span> (<span class="kw">SELECT</span> workshop, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> num_mec <span class="kw">FROM</span> semanmro.personal_mro
+          <span class="kw">WHERE</span> workshop <span class="kw">IS NOT NULL AND</span> workshop!=<span class="str">''</span> <span class="kw">AND</span> estado=<span class="str">'ACTIVO'</span>
+          <span class="kw">GROUP BY</span> workshop) pm
+    <span class="kw">LEFT JOIN</span> semanmro.horas_hombre h
+           <span class="kw">ON</span> h.workshop=pm.workshop
+          <span class="kw">AND</span> <span class="fn">YEAR</span>(h.fecha_trabajo)=v_ano <span class="kw">AND</span> <span class="fn">MONTH</span>(h.fecha_trabajo)=v_mes
+    <span class="kw">GROUP BY</span> pm.workshop, pm.num_mec;
+<span class="kw">END</span>$$
+<span class="kw">DELIMITER</span> ;
+
+<span class="cm">-- ══════════════════════════════════════════════════
+-- PASO 4: SP backfill histórico
+-- ══════════════════════════════════════════════════</span>
+<span class="cm">-- [pegar aquí el código completo de sp_backfill_resumen_mes de la sección 2]</span>
+
+<span class="cm">-- ══════════════════════════════════════════════════
+-- PASO 5: Ejecutar el backfill inicial
+-- ══════════════════════════════════════════════════</span>
+<span class="kw">SET</span> SQL_SAFE_UPDATES = <span class="num">0</span>;
+<span class="kw">CALL</span> semanmro.sp_backfill_resumen_mes(<span class="str">'2026-01-01'</span>);
+<span class="kw">SET</span> SQL_SAFE_UPDATES = <span class="num">1</span>;</pre>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2>5. Resumen de errores corregidos</h2>
+<div class="card">
+  <table>
+    <tr><th>Componente</th><th>Bug original</th><th>Corrección</th></tr>
+    <tr>
+      <td>fn_contar_mecanicos_comp</td>
+      <td>Tenía 3 parámetros y contaba desde horas_hombre → workshops sin horas desaparecían del resumen</td>
+      <td>Revertido a 1 parámetro, cuenta desde personal_mro (capacidad)</td>
+    </tr>
+    <tr>
+      <td>sp_backfill_resumen_mes</td>
+      <td>v_h_real, v_h_est, v_h_avail declarados como INT → truncaba decimales</td>
+      <td>Cambiado a DECIMAL(10,2)</td>
+    </tr>
+    <tr>
+      <td>sp_actualizar_resumen_mes</td>
+      <td>total_ordenes usaba COUNT(DISTINCT codigo_tarea) → contaba tareas únicas, no registros</td>
+      <td>Cambiado a COUNT(h.id)</td>
+    </tr>
+    <tr>
+      <td>sp_actualizar_resumen_mes</td>
+      <td>h_available = num_mec × 160 (fijo) → incorrecto para meses con distinto número de días hábiles</td>
+      <td>Calcula días hábiles reales (Lun-Sáb) por mes × 8</td>
+    </tr>
+    <tr>
+      <td>sp_actualizar_resumen_mes</td>
+      <td>Solo insertaba workshops con horas registradas → workshops sin actividad desaparecían</td>
+      <td>LEFT JOIN desde personal_mro: todos los workshops aparecen siempre</td>
+    </tr>
+  </table>
+</div>
+
+<p style="margin-top:24px; color:#9e9e9e; font-size:0.78rem; text-align:center">
+  SEMANSAC MRO · SemanApp v7 · Para imprimir como PDF: Ctrl+P → Destino: Guardar como PDF
+</p>
+
+</body>
+</html>

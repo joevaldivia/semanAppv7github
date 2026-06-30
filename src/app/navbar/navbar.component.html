@@ -18,7 +18,19 @@
         <li class="nav-item"><a class="nav-link" routerLink="/horashombre" routerLinkActive="active">Registrar Horas</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/bancotareas" routerLinkActive="active">Banco de Tareas</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/resumenhorashombre" routerLinkActive="active">Resumen Horas</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/resumengerencia" routerLinkActive="active">Control HH Gerencias</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/reportehorashombre" routerLinkActive="active">Reporte Detallado</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/manhourscontrol" routerLinkActive="active">Man Hours Control</a></li>
+        <li class="nav-item">
+          <a class="nav-link nav-link-sms" routerLink="/sms-workload" routerLinkActive="active">
+            <i class="bi bi-shield-check me-1"></i> SMS Workload
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="tieneRol(['ADMIN','admin'])">
+          <a class="nav-link nav-link-admin" routerLink="/migracion" routerLinkActive="active">
+            <i class="bi bi-upload me-1"></i> Migración CSV
+          </a>
+        </li>
       </ul>
 
       <!-- Parte derecha del navbar -->

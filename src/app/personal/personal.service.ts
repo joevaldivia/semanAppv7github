@@ -9,9 +9,9 @@ import { Personal } from './personal';
 })
 export class PersonalService {
 
- private apiUrl = 'http://localhost:8080/api/v1/personal';
- private apiSaveUrl = 'http://localhost:8080/personal';
- private apiUrlById = 'http://localhost:8080/personal';
+ private apiUrl = '/api/v1/personal';
+ private apiSaveUrl = '/api/v1/personal';
+ private apiUrlById = '/api/v1/personal';
  
   constructor(private http: HttpClient) { }
 

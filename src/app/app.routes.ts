@@ -12,6 +12,13 @@ import { ReporteDetalladoHhComponent } from './reportes/reporte-detallado-hh/rep
 import { PersonalDetailComponent } from './personal/personal-detail/personal-detail.component';
 import { LoginComponent } from './login/login.component';
 import { ChangePasswordComponent } from './change-password/change-password.component';
+import { TrabajosMroListComponent } from './trabajos-mro/trabajos-mro-list/trabajos-mro-list.component';
+import { UsuariosListComponent } from './usuarios/usuarios-list/usuarios-list.component';
+import { OrganizacionListComponent } from './organizacion/organizacion-list/organizacion-list.component';
+import { ResumenGerenciaComponent } from './resumenes/resumen-gerencia/resumen-gerencia.component';
+import { ManHoursControlComponent } from './reportes/man-hours-control/man-hours-control.component';
+import { MigracionComponent } from './migracion/migracion.component';
+import { SmsWorkloadComponent } from './sms-workload/sms-workload.component';
 import { authGuard } from './guards/auth.guard';
 
 
@@ -33,6 +40,13 @@ export const routes: Routes = [
      { path: 'addhorashombre', component: CreateHorasHombreComponent, canActivate: [authGuard] },
      { path: 'add', component: CreatePersonalComponent, canActivate: [authGuard] },
      { path: 'cambiar-password', component: ChangePasswordComponent, canActivate: [authGuard] },
+     { path: 'trabajosmro', component: TrabajosMroListComponent, canActivate: [authGuard] },
+     { path: 'usuarios',      component: UsuariosListComponent,      canActivate: [authGuard] },
+     { path: 'organizacion', component: OrganizacionListComponent, canActivate: [authGuard] },
+     { path: 'resumengerencia', component: ResumenGerenciaComponent, canActivate: [authGuard] },
+     { path: 'manhourscontrol', component: ManHoursControlComponent, canActivate: [authGuard] },
+     { path: 'migracion',    component: MigracionComponent,    canActivate: [authGuard] },
+     { path: 'sms-workload', component: SmsWorkloadComponent, canActivate: [authGuard] },
 ];
 
 export const appRoutingProviders = [

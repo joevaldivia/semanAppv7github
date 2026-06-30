@@ -2,16 +2,17 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
-import { environment } from '../environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = environment.apiUrl;
-  private apiUrlLogin = 'http://localhost:8080/api/v1';
-  private tokenKey = 'semanapp_token';
-  private userKey = 'semanapp_user';
+  private apiUrlLogin        = '/api/v1';
+  private tokenKey           = 'semanapp_token';
+  private userKey            = 'semanapp_user';
+  private workshopKey        = 'semanapp_workshop';
+  private workshopTypeKey    = 'semanapp_workshop_type';
+  private gerenteGerenciaKey = 'semanapp_gerente_gerencia';
 
   constructor(private http: HttpClient) {}
 
@@ -31,9 +32,32 @@ export class AuthService {
       );
   }
 
+  getWorkshop(): string {
+    return localStorage.getItem(this.workshopKey) || '';
+  }
+
+  setWorkshop(workshop: string): void {
+    if (workshop) {
+      localStorage.setItem(this.workshopKey, workshop);
+    } else {
+      localStorage.removeItem(this.workshopKey);
+    }
+  }
+
+  isCargoWorkshop(): boolean {
+    return localStorage.getItem(this.workshopTypeKey) === 'cargo';
+  }
+
+  setWorkshopType(type: 'workshop' | 'cargo'): void {
+    localStorage.setItem(this.workshopTypeKey, type);
+  }
+
   logout(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);
+    localStorage.removeItem(this.workshopKey);
+    localStorage.removeItem(this.workshopTypeKey);
+    localStorage.removeItem(this.gerenteGerenciaKey);
     localStorage.removeItem('currentUser');
   }
 
@@ -52,5 +76,30 @@ export class AuthService {
   getStoredUser(): any {
     const user = localStorage.getItem(this.userKey);
     return user ? JSON.parse(user) : null;
+  }
+
+  isAdmin(): boolean {
+    return this.getStoredUser()?.rol === 'admin';
+  }
+
+  isGerente(): boolean {
+    return this.getStoredUser()?.rol === 'gerente';
+  }
+
+  /** True para admin o gerente — ambos ven todos los módulos */
+  isAdminOrGerente(): boolean {
+    return this.isAdmin() || this.isGerente();
+  }
+
+  /** Guarda la gerencia del gerente para filtrado en toda la app */
+  setGerenteGerencia(gerencia: string): void {
+    if (gerencia) {
+      localStorage.setItem(this.gerenteGerenciaKey, gerencia);
+    }
+  }
+
+  /** Devuelve la gerencia del gerente desde localStorage */
+  getGerenteGerencia(): string {
+    return localStorage.getItem(this.gerenteGerenciaKey) || '';
   }
 }

@@ -40,82 +40,20 @@
     </mat-card-content>
   </mat-card>
 
+  <!-- ── Banner continuación ───────────────────────────── -->
+  <div class="continuacion-banner" *ngIf="continuandoWO">
+    <mat-icon>replay</mat-icon>
+    <div class="cont-banner-text">
+      <strong>Continuando trabajo: {{ continuandoWO }}</strong>
+      <span>Registra las horas adicionales trabajadas. Las horas programadas reflejan el pendiente restante.</span>
+    </div>
+  </div>
+
   <!-- ── Card de formulario ─────────────────────────────── -->
   <mat-card class="form-card mat-elevation-z2">
     <form #horashombreForm="ngForm" (ngSubmit)="onSubmit()">
 
-      <!-- ════ SECCIÓN 1: Work Order ════════════════════════ -->
-      <div class="form-section">
-        <h3 class="section-label">
-          <mat-icon>work</mat-icon> Identificación de la Orden
-        </h3>
-        <mat-divider class="section-divider"></mat-divider>
-
-        <div class="form-grid-2" style="gap: 4px;">
-
-          <!-- Work Order -->
-          <div class="form-field-group">
-            <mat-form-field class="spaced-field full-width" appearance="outline" >
-              <mat-label>Work Order (4 dígitos)</mat-label>
-              <span matTextPrefix class="wo-affix">{{ workOrderPrefix }}</span>
-              <input matInput
-                     type="text"
-                     name="workOrderDigits"
-                     [(ngModel)]="workOrderDigits"
-                     maxlength="4"
-                     pattern="\d{4}"
-                     placeholder="0000"
-                     required
-                     #woDig="ngModel">
-              <span matTextSuffix class="wo-affix">{{ workOrderSuffix }}</span>
-              <mat-icon matPrefix>tag</mat-icon>
-              <mat-hint>Ingrese los 4 dígitos centrales</mat-hint>
-              <mat-error *ngIf="woDig.invalid && woDig.touched">
-                Debe ingresar exactamente 4 dígitos numéricos
-              </mat-error>
-            </mat-form-field>
-            <!-- Preview del código completo -->
-            <div class="wo-preview" *ngIf="workOrderDigits">
-              <mat-icon>visibility</mat-icon>
-              <span>Código: <strong>{{ fullWorkOrder }}</strong></span>
-            </div>
-          </div>
-
-          <!-- Descripción del Trabajo -->
-          <mat-form-field appearance="outline" class="full-width desc-field">
-            <mat-label>Descripción del Trabajo</mat-label>
-            <input matInput
-                   name="descTrabajo"
-                   [(ngModel)]="horashombres.descTrabajo"
-                   placeholder="Descripción de la orden de trabajo">
-            <mat-icon matSuffix>description</mat-icon>
-            <mat-hint>Se autocompleta al seleccionar Work Order</mat-hint>
-          </mat-form-field>
-        </div>
-
-        <!-- Task Code -->
-        <div class="form-grid-2">
-          <mat-form-field class="spaced-field full-width " appearance="outline" >
-            <mat-label>Task Code</mat-label>
-            <input matInput
-                   name="taskCode"
-                   [(ngModel)]="horashombres.taskCode"
-                   placeholder="Código de la tarea">
-            <mat-icon matSuffix>qr_code</mat-icon>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline" class="full-width desc-field">
-            <mat-label>Descripción del Task Code</mat-label>
-            <input matInput
-                   name="descripcionTask"
-                   [(ngModel)]="horashombres.descTaskCode"
-                   placeholder="Descripción de la tarea">
-            <mat-icon matSuffix>notes</mat-icon>
-          </mat-form-field>
-        </div>
-      </div>
-
-      <!-- ════ SECCIÓN 2: Personal ══════════════════════════ -->
+      <!-- ════ SECCIÓN 1: Personal Asignado ══════════════════ -->
       <div class="form-section">
         <h3 class="section-label">
           <mat-icon>person</mat-icon> Personal Asignado
@@ -141,34 +79,305 @@
           </mat-card-content>
         </mat-card>
 
-        <div class="form-grid-2">
-          <!-- Selector de Persona -->
-          <mat-form-field appearance="outline" class="spaced-field full-width">
+        <div class="form-grid-3">
+          <mat-form-field appearance="outline" class="full-width field-readonly">
             <mat-label>Persona</mat-label>
-            <mat-select name="personaMro"
-                        [(ngModel)]="horashombres.personaMro"
-                        (ngModelChange)="onPersonaChange({target:{value:$event}})"
-                        required>
-              <mat-option value="" disabled>-- Seleccione persona --</mat-option>
-              <mat-option *ngFor="let persona of personal" [value]="persona.id">
-                {{ persona.dni }} — {{ persona.nombre }} {{ persona.apellido }}
-              </mat-option>
-            </mat-select>
+            <input matInput name="personaMroDisplay"
+                   [value]="usuarioLogueado?.nombreCompleto || ''" readonly>
             <mat-icon matSuffix>badge</mat-icon>
-            <mat-error>Seleccione una persona</mat-error>
+            <mat-hint>Asignado automáticamente</mat-hint>
           </mat-form-field>
 
-          <!-- Workshop (readonly) -->
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field appearance="outline" class="full-width field-readonly">
+            <mat-label>Usuario Registro</mat-label>
+            <input matInput name="usernameRegistro"
+                   [(ngModel)]="horashombres.usernameRegistro" readonly>
+            <mat-icon matSuffix>manage_accounts</mat-icon>
+            <mat-hint>Usuario del sistema</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width field-readonly">
             <mat-label>Workshop</mat-label>
-            <input matInput
-                   name="workshop"
-                   [(ngModel)]="horashombres.workshop"
-                   readonly>
+            <input matInput name="workshop"
+                   [(ngModel)]="horashombres.workshop" readonly>
             <mat-icon matSuffix>engineering</mat-icon>
-            <mat-hint>Se asigna automáticamente según la persona</mat-hint>
+            <mat-hint>Asignado según la persona</mat-hint>
           </mat-form-field>
         </div>
+      </div>
+
+      <!-- ════ SECCIÓN 2: Work Order ════════════════════════ -->
+      <div class="form-section">
+        <h3 class="section-label">
+          <mat-icon>work</mat-icon> Identificación de la Orden
+        </h3>
+        <mat-divider class="section-divider"></mat-divider>
+
+        <div class="form-grid-2" style="gap: 4px;">
+
+          <!-- Columna izquierda: WO — siempre visible, requerido solo en INICIAL -->
+          <div class="form-field-group">
+            <mat-form-field class="spaced-field full-width" appearance="outline">
+              <mat-label>Work Order{{ (woFromGerencia && !woEditable) ? '' : ' (4 dígitos)' }}</mat-label>
+              <mat-icon matPrefix>tag</mat-icon>
+
+              <!-- Modo normal: prefijo fijo + dígitos + sufijo fijo -->
+              <span *ngIf="!woEditable || !woFromGerencia" matTextPrefix class="wo-affix">{{ workOrderPrefix }}</span>
+              <input *ngIf="!woEditable || !woFromGerencia"
+                     matInput
+                     type="text"
+                     name="workOrderDigits"
+                     [(ngModel)]="workOrderDigits"
+                     maxlength="6"
+                     [pattern]="(horashombres.tipoTrabajo === 'INICIAL' && !woFromGerencia) ? '\\d{4}' : ''"
+                     [placeholder]="(woFromGerencia && !woEditable) ? workOrderDigits : '0000'"
+                     [required]="horashombres.tipoTrabajo === 'INICIAL'"
+                     [readonly]="!!woFromGerencia && !woEditable"
+                     #woDig="ngModel">
+              <span *ngIf="!woEditable || !woFromGerencia" matTextSuffix class="wo-affix">{{ workOrderSuffix }}</span>
+
+              <!-- Modo edición libre: valor completo sin máscara -->
+              <input *ngIf="woEditable && woFromGerencia"
+                     matInput
+                     type="text"
+                     name="woFullEditValue"
+                     [(ngModel)]="woFullEditValue"
+                     placeholder="ej: 2120-SGAC-2026"
+                     [required]="horashombres.tipoTrabajo === 'INICIAL'">
+
+              <!-- Hints dinámicos -->
+              <mat-hint *ngIf="woFromGerencia && !woEditable" class="wo-hint-gerencia">
+                <mat-icon style="font-size:12px;width:12px;height:12px;vertical-align:middle">auto_fix_high</mat-icon>
+                Pre-llenado desde tu gerencia — {{ woFromGerencia }}
+              </mat-hint>
+              <mat-hint *ngIf="woFromGerencia && woEditable" class="wo-hint-gerencia">
+                <mat-icon style="font-size:12px;width:12px;height:12px;vertical-align:middle">edit</mat-icon>
+                Modo edición — original: {{ woFromGerencia }}
+              </mat-hint>
+              <mat-hint *ngIf="!woFromGerencia && horashombres.tipoTrabajo === 'INICIAL'">
+                Ingrese los 4 dígitos centrales
+              </mat-hint>
+              <mat-hint *ngIf="!woFromGerencia && horashombres.tipoTrabajo !== 'INICIAL'">
+                Opcional en este modo
+              </mat-hint>
+              <mat-error>Código de Work Order inválido</mat-error>
+            </mat-form-field>
+
+            <!-- Botón editar WO (solo cuando está pre-llenada desde gerencia) -->
+            <div class="wo-edit-toggle" *ngIf="woFromGerencia">
+              <button mat-stroked-button
+                      type="button"
+                      [color]="woEditable ? 'warn' : 'primary'"
+                      (click)="toggleWoEditable()">
+                <mat-icon>{{ woEditable ? 'lock' : 'edit' }}</mat-icon>
+                {{ woEditable ? 'Bloquear WO' : 'Editar WO' }}
+              </button>
+            </div>
+
+            <div class="wo-preview" *ngIf="workOrderDigits && horashombres.tipoTrabajo === 'INICIAL'">
+              <mat-icon>visibility</mat-icon>
+              <span>Código: <strong>{{ fullWorkOrder }}</strong></span>
+            </div>
+          </div>
+
+          <!-- Columna derecha: toggle + campo condicional -->
+          <div class="form-field-group">
+            <div class="tipo-trabajo-row">
+              <span class="tipo-trabajo-label">
+                <mat-icon>loop</mat-icon> Tipo de Trabajo
+              </span>
+              <mat-button-toggle-group
+                name="tipoTrabajo"
+                [(ngModel)]="horashombres.tipoTrabajo"
+                (change)="onTipoTrabajoChange()"
+                aria-label="Tipo de trabajo">
+                <mat-button-toggle value="INICIAL">
+                  <mat-icon>engineering</mat-icon>&nbsp;Inicial
+                </mat-button-toggle>
+                <mat-button-toggle value="RECURRENTE" *ngIf="!mostrarModoUnidad">
+                  <mat-icon>autorenew</mat-icon>&nbsp;Recurrente
+                </mat-button-toggle>
+                <mat-button-toggle *ngIf="mostrarModoUnidad" value="UNIDAD">
+                  <mat-icon>business_center</mat-icon>&nbsp;Unidad
+                </mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
+
+            <!-- INICIAL: texto libre, se autocompleta -->
+            <mat-form-field *ngIf="horashombres.tipoTrabajo === 'INICIAL'"
+                            appearance="outline" class="full-width desc-field">
+              <mat-label>Descripción del Trabajo</mat-label>
+              <input matInput
+                     name="descTrabajo"
+                     [(ngModel)]="horashombres.descTrabajo"
+                     placeholder="Descripción de la orden de trabajo">
+              <mat-icon matSuffix>description</mat-icon>
+              <mat-hint>Se autocompleta al seleccionar Work Order</mat-hint>
+            </mat-form-field>
+
+            <!-- RECURRENTE: campo descripción (read-only, se llena desde la lista) -->
+            <ng-container *ngIf="horashombres.tipoTrabajo === 'RECURRENTE'">
+              <mat-form-field appearance="outline" class="full-width desc-field">
+                <mat-label>Descripción del Trabajo</mat-label>
+                <input matInput
+                       name="descTrabajoRecurrente"
+                       [value]="horashombres.descTrabajo"
+                       readonly
+                       placeholder="Seleccione un trabajo de la lista de abajo">
+                <mat-icon matSuffix>autorenew</mat-icon>
+                <mat-hint>Seleccione de la lista — workshop: <strong>{{ workshopLabel }}</strong></mat-hint>
+              </mat-form-field>
+            </ng-container>
+
+            <!-- UNIDAD: campo descripción (read-only, se llena desde la lista) -->
+            <ng-container *ngIf="horashombres.tipoTrabajo === 'UNIDAD'">
+              <mat-form-field appearance="outline" class="full-width desc-field">
+                <mat-label>Descripción del Trabajo</mat-label>
+                <input matInput
+                       name="descTrabajoUnidad"
+                       [value]="horashombres.descTrabajo"
+                       readonly
+                       placeholder="Seleccione un trabajo de la lista de abajo">
+                <mat-icon matSuffix>business_center</mat-icon>
+                <mat-hint>Seleccione de la lista — unidad: <strong>{{ workshopLabel }}</strong></mat-hint>
+              </mat-form-field>
+            </ng-container>
+
+          </div>
+        </div>
+
+        <!-- RECURRENTE: lista de trabajos filtrados por workshop -->
+        <div *ngIf="horashombres.tipoTrabajo === 'RECURRENTE'" class="unidad-list-section">
+          <mat-divider style="margin-bottom: 12px;"></mat-divider>
+
+          <div class="unidad-list-titulo">
+            <mat-icon>autorenew</mat-icon>
+            <span>Trabajos MRO — Workshop: <strong>{{ workshopLabel }}</strong></span>
+          </div>
+
+          <div *ngIf="trabajosMro.length > 0; else sinTrabajosRecurrente" class="unidad-list">
+            <div class="unidad-item"
+                 *ngFor="let t of trabajosMro"
+                 [class.unidad-item--selected]="trabajoMroSeleccionado === t.id"
+                 (click)="onTrabajoMroChange(t.id)"
+                 role="button" tabindex="0"
+                 (keydown.enter)="onTrabajoMroChange(t.id)">
+              <span class="unidad-item-code">{{ t.codigoTrabajo || '—' }}</span>
+              <span class="unidad-item-desc">{{ t.descripcionTrabajo }}</span>
+              <span class="unidad-item-time" *ngIf="t.tiempoTrabajo">
+                <mat-icon>schedule</mat-icon>{{ t.tiempoTrabajo | number:'1.1-1' }} h
+              </span>
+              <mat-icon class="unidad-item-check"
+                        *ngIf="trabajoMroSeleccionado === t.id">check_circle</mat-icon>
+            </div>
+          </div>
+
+          <ng-template #sinTrabajosRecurrente>
+            <div class="unidad-empty">
+              <mat-icon>search_off</mat-icon>
+              <span>No hay trabajos MRO para el workshop <strong>{{ workshopLabel }}</strong></span>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- UNIDAD: lista de trabajos filtrados por unidad_trabajo -->
+        <div *ngIf="horashombres.tipoTrabajo === 'UNIDAD'" class="unidad-list-section">
+          <mat-divider style="margin-bottom: 12px;"></mat-divider>
+
+          <div class="unidad-list-titulo">
+            <mat-icon>business_center</mat-icon>
+            <span>Trabajos de la Sección — <strong>{{ workshopLabel }}</strong></span>
+          </div>
+
+          <div *ngIf="trabajosUnidad.length > 0; else sinTrabajosUnidad" class="unidad-list">
+            <div class="unidad-item"
+                 *ngFor="let t of trabajosUnidad"
+                 [class.unidad-item--selected]="trabajoUnidadSeleccionado?.id === t.id"
+                 (click)="onTrabajoUnidadChange(t)"
+                 role="button" tabindex="0"
+                 (keydown.enter)="onTrabajoUnidadChange(t)">
+              <span class="unidad-item-code">{{ t.codigoTrabajo }}</span>
+              <span class="unidad-item-desc">{{ t.descripcionTrabajo }}</span>
+              <mat-icon class="unidad-item-check"
+                        *ngIf="trabajoUnidadSeleccionado?.id === t.id">check_circle</mat-icon>
+            </div>
+          </div>
+
+          <ng-template #sinTrabajosUnidad>
+            <div class="unidad-empty">
+              <mat-icon>search_off</mat-icon>
+              <span>No hay trabajos registrados para la unidad <strong>{{ workshopLabel }}</strong></span>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Task Code -->
+        <div class="form-grid-2">
+          <mat-form-field class="spaced-field full-width" appearance="outline">
+            <mat-label>Task Code</mat-label>
+            <input matInput
+                   name="taskCode"
+                   [(ngModel)]="horashombres.taskCode"
+                   placeholder="Código de la tarea"
+                   [disabled]="horashombres.tipoTrabajo === 'UNIDAD'">
+            <mat-icon matSuffix>qr_code</mat-icon>
+            <mat-hint *ngIf="horashombres.tipoTrabajo === 'UNIDAD'">
+              No aplica para trabajos de sección
+            </mat-hint>
+          </mat-form-field>
+
+          <!-- INICIAL: texto libre -->
+          <mat-form-field *ngIf="horashombres.tipoTrabajo === 'INICIAL'"
+                          appearance="outline" class="full-width desc-field">
+            <mat-label>Descripción del Task Code</mat-label>
+            <input matInput
+                   name="descripcionTask"
+                   [(ngModel)]="horashombres.descTaskCode"
+                   placeholder="Descripción de la tarea">
+            <mat-icon matSuffix>notes</mat-icon>
+          </mat-form-field>
+
+          <!-- UNIDAD: tiempo del trabajo ya asignado -->
+          <div *ngIf="horashombres.tipoTrabajo === 'UNIDAD'" class="unidad-time-badge">
+            <mat-icon>schedule</mat-icon>
+            <span *ngIf="trabajoUnidadSeleccionado">
+              Horas programadas: <strong>{{ trabajoUnidadSeleccionado.tiempoTrabajo | number:'1.1-1' }} h</strong>
+            </span>
+            <span *ngIf="!trabajoUnidadSeleccionado" class="text-muted">
+              Seleccione un trabajo para ver el tiempo
+            </span>
+          </div>
+
+          <!-- RECURRENTE: multi-select tareas del trabajo -->
+          <div *ngIf="horashombres.tipoTrabajo === 'RECURRENTE'" class="tareas-col">
+            <mat-form-field appearance="outline" class="full-width desc-field">
+              <mat-label>Tareas del Trabajo</mat-label>
+              <mat-select name="tareasMroIds"
+                          [(ngModel)]="tareasMroSeleccionadas"
+                          (ngModelChange)="onTareasMroChange($event)"
+                          multiple>
+                <mat-option *ngFor="let tarea of tareasMro" [value]="tarea.id">
+                  {{ tarea.descripcionTarea }}&nbsp;—&nbsp;{{ tarea.tiempoTarea | number:'1.1-1' }} h
+                </mat-option>
+              </mat-select>
+              <mat-icon matSuffix>checklist</mat-icon>
+              <mat-hint *ngIf="tareasMro.length === 0">Seleccione primero un Trabajo Recurrente</mat-hint>
+              <mat-hint *ngIf="tareasMro.length > 0">Puede seleccionar varias tareas</mat-hint>
+            </mat-form-field>
+
+            <!-- Panel resumen de tareas seleccionadas -->
+            <div class="tareas-resumen" *ngIf="tareasMroSeleccionadas.length > 0">
+              <mat-icon>schedule</mat-icon>
+              <span>
+                <strong>{{ tareasMroSeleccionadas.length }}</strong> tarea(s) seleccionada(s)
+                &nbsp;·&nbsp; Tiempo total:
+                <strong>{{ tiempoTotalTareas | number:'1.1-1' }} h</strong>
+              </span>
+            </div>
+          </div>
+
+        </div>
+
       </div>
 
       <!-- ════ SECCIÓN 3: Horas ═════════════════════════════ -->
@@ -178,52 +387,101 @@
         </h3>
         <mat-divider class="section-divider"></mat-divider>
 
-        <div class="form-grid-3">
-          <!-- Horas Programadas (readonly) -->
-          <mat-form-field appearance="outline" class="spaced-field full-width">
+        <!-- Fecha de Trabajo + Horas Programadas -->
+        <div class="form-grid-2">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Fecha de Trabajo *</mat-label>
+            <input matInput type="date" name="fechaTrabajo"
+                   [(ngModel)]="fechaTrabajoString" required>
+            <mat-icon matSuffix>event</mat-icon>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full-width">
             <mat-label>Horas Programadas</mat-label>
-            <input matInput
-                   type="number"
-                   name="horasProgramadas"
-                   [(ngModel)]="horashombres.horasProgramadas"
-                   readonly
-                   step="0.1"
-                   min="0">
+            <input matInput type="number" name="horasProgramadas"
+                   [(ngModel)]="horashombres.horasProgramadas" readonly step="0.1" min="0">
             <mat-icon matSuffix>schedule</mat-icon>
-            <mat-hint>Calculado automáticamente</mat-hint>
+            <mat-hint>Calculado automáticamente desde la tarea</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <!-- ── Hora Inicio | Hora Fin | Horas Reales (misma fila) ── -->
+        <div class="form-grid-3">
+          <mat-form-field appearance="outline" class="full-width"
+                          [class.field-bloqueado]="modoHoras === 'manual'">
+            <mat-label>Hora Inicio</mat-label>
+            <input matInput type="time" name="horaInicio"
+                   [(ngModel)]="horashombres.horaInicio"
+                   [readonly]="modoHoras === 'manual'"
+                   (ngModelChange)="onHoraInicioChange()">
+            <mat-icon matSuffix>play_circle_outline</mat-icon>
+            <mat-hint *ngIf="modoHoras === 'libre'">Opcional — con hora fin calcula las horas</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'calculado'">Modifica para recalcular</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'manual'" class="hint-warn">Referencia · modo manual activo</mat-hint>
           </mat-form-field>
 
-          <!-- Horas Reales -->
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field appearance="outline" class="full-width"
+                          [class.field-bloqueado]="modoHoras === 'manual'">
+            <mat-label>Hora Fin</mat-label>
+            <input matInput type="time" name="horaFin"
+                   [(ngModel)]="horashombres.horaFin"
+                   [readonly]="modoHoras === 'manual'"
+                   (ngModelChange)="onHoraFinChange()">
+            <mat-icon matSuffix>stop_circle</mat-icon>
+            <mat-hint *ngIf="modoHoras === 'libre'">Opcional — con hora inicio calcula las horas</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'calculado'">Modifica para recalcular</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'manual'" class="hint-warn">Referencia · modo manual activo</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width"
+                          [class.field-calculado]="modoHoras === 'calculado'">
             <mat-label>Horas Reales *</mat-label>
-            <input matInput
-                   type="number"
-                   name="horasReales"
+            <input matInput type="number" name="horasReales"
                    [(ngModel)]="horashombres.horasReales"
+                   [readonly]="modoHoras === 'calculado'"
                    (ngModelChange)="onHorasRealesChange()"
-                   required
-                   step="0.1"
-                   min="0"
+                   required step="0.1" min="0"
                    placeholder="Ej: 3.5"
                    #horasReales="ngModel">
             <mat-icon matSuffix>timer</mat-icon>
-            <mat-hint>Puede usar decimales (ej: 3.5)</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'libre'">O escribe directamente sin registrar el horario</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'calculado'">Calculado — borra el horario para ingresar manual</mat-hint>
+            <mat-hint *ngIf="modoHoras === 'manual'">Ingresado manualmente</mat-hint>
             <mat-error *ngIf="horasReales.errors?.['required']">Campo obligatorio</mat-error>
             <mat-error *ngIf="horasReales.errors?.['min']">No puede ser negativo</mat-error>
           </mat-form-field>
-
-          <!-- Estado Tarea -->
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Estado de la Tarea</mat-label>
-            <mat-select name="estadoTarea" [(ngModel)]="horashombres.estadoTarea">
-              <mat-option value="">-- Seleccione estado --</mat-option>
-              <mat-option *ngFor="let estado of estadosTarea" [value]="estado.valor">
-                {{ estado.valor }}
-              </mat-option>
-            </mat-select>
-            <mat-icon matSuffix>flag</mat-icon>
-          </mat-form-field>
         </div>
+
+        <!-- Banner de orientación (sutil) -->
+        <div class="modo-horas-banner" [ngClass]="'modo-' + modoHoras">
+          <mat-icon class="modo-icon">
+            {{ modoHoras === 'calculado' ? 'auto_awesome' : modoHoras === 'manual' ? 'edit_note' : 'tips_and_updates' }}
+          </mat-icon>
+          <span>{{ mensajeModoHoras }}</span>
+        </div>
+
+        <!-- Desviación calculada en tiempo real -->
+        <mat-form-field appearance="outline" class="hprog-field" [ngClass]="desvClass + '-field'">
+          <mat-label>Desviación de Horas</mat-label>
+          <input matInput type="number" name="desviacionHoras"
+                 [value]="horashombres.desviacionHoras | number:'1.2-2'"
+                 readonly>
+          <mat-icon matSuffix [ngClass]="desvClass + '-icon'">
+            {{ (horashombres.desviacionHoras ?? 0) > 0 ? 'trending_down' : (horashombres.desviacionHoras ?? 0) < 0 ? 'trending_up' : 'remove' }}
+          </mat-icon>
+          <mat-hint>H. Programadas − H. Reales · se guarda automáticamente</mat-hint>
+        </mat-form-field>
+
+        <!-- Estado Tarea (debajo de la fila de horas) -->
+        <mat-form-field appearance="outline" class="estado-tarea-field">
+          <mat-label>Estado de la Tarea</mat-label>
+          <mat-select name="estadoTarea" [(ngModel)]="horashombres.estadoTarea">
+            <mat-option value="">-- Seleccione estado --</mat-option>
+            <mat-option *ngFor="let estado of estadosTarea" [value]="estado.valor">
+              {{ estado.valor }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>flag</mat-icon>
+        </mat-form-field>
 
         <!-- Panel de desviación acumulada -->
         <mat-card class="desviation-card mat-elevation-z0" *ngIf="desviacionWorkOrder">
@@ -256,38 +514,15 @@
         </mat-card>
       </div>
 
-      <!-- ════ SECCIÓN 4: Fechas y Observaciones ═══════════ -->
+      <!-- ════ SECCIÓN 4: Observaciones ═══════════════════ -->
       <div class="form-section">
         <h3 class="section-label">
-          <mat-icon>calendar_today</mat-icon> Fechas y Observaciones
+          <mat-icon>comment</mat-icon> Observaciones
         </h3>
         <mat-divider class="section-divider"></mat-divider>
 
-        <div class="form-grid-2">
-          <!-- Fecha Trabajo -->
-          <mat-form-field appearance="outline" class="spaced-field full-width">
-            <mat-label>Fecha de Trabajo *</mat-label>
-            <input matInput
-                   type="date"
-                   name="fechaTrabajo"
-                   [(ngModel)]="fechaTrabajoString"
-                   required>
-            <mat-icon matSuffix>event</mat-icon>
-          </mat-form-field>
-
-          <!-- Fecha Registro (readonly) -->
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Fecha de Registro</mat-label>
-            <input matInput
-                   type="datetime-local"
-                   name="fechaRegistro"
-                   [value]="fechaRegistroString"
-                   (change)="onFechaRegistroChange($any($event.target).value)"
-                   readonly>
-            <mat-icon matSuffix>lock_clock</mat-icon>
-            <mat-hint>Generado automáticamente</mat-hint>
-          </mat-form-field>
-        </div>
+        <!-- Fecha Registro: campo oculto, se captura al guardar -->
+        <input type="hidden" name="fechaRegistro" [value]="fechaRegistroString">
 
         <!-- Observaciones -->
         <mat-form-field appearance="outline" class="spaced-field desc-field full-width">

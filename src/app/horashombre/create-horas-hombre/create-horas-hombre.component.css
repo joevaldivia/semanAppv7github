@@ -3,6 +3,101 @@
   padding: 8px 0 20px;
 }
 
+/* ── Horas Programadas (campo suelto, ancho fijo) ────────── */
+.hprog-field {
+  max-width: 200px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+/* ── Desviación: colores según resultado ─────────────────── */
+:host ::ng-deep .desv-positivo-field .mdc-notched-outline__leading,
+:host ::ng-deep .desv-positivo-field .mdc-notched-outline__notch,
+:host ::ng-deep .desv-positivo-field .mdc-notched-outline__trailing {
+  border-color: #2e7d32 !important;
+}
+:host ::ng-deep .desv-positivo-field .mat-mdc-text-field-wrapper {
+  background: #e8f5e9 !important;
+}
+:host ::ng-deep .desv-positivo-field input { color: #1b5e20 !important; font-weight: 700; }
+.desv-positivo-icon { color: #2e7d32 !important; }
+
+:host ::ng-deep .desv-negativo-field .mdc-notched-outline__leading,
+:host ::ng-deep .desv-negativo-field .mdc-notched-outline__notch,
+:host ::ng-deep .desv-negativo-field .mdc-notched-outline__trailing {
+  border-color: #c62828 !important;
+}
+:host ::ng-deep .desv-negativo-field .mat-mdc-text-field-wrapper {
+  background: #ffebee !important;
+}
+:host ::ng-deep .desv-negativo-field input { color: #b71c1c !important; font-weight: 700; }
+.desv-negativo-icon { color: #c62828 !important; }
+
+:host ::ng-deep .desv-neutro-field .mat-mdc-text-field-wrapper {
+  background: #f5f5f5 !important;
+}
+.desv-neutro-icon { color: #90a4ae !important; }
+
+/* ── Estado Tarea (debajo de la fila de horas) ───────────── */
+.estado-tarea-field {
+  max-width: 300px;
+  display: block;
+  margin-top: 4px;
+}
+
+/* ── Modo Horas — banner sutil ───────────────────────────── */
+.modo-horas-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-style: italic;
+  margin: 6px 0 14px;
+  transition: background 0.25s, color 0.25s;
+}
+.modo-icon {
+  font-size: 1rem;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.modo-libre    { background: #e3f2fd; color: #1565c0; }
+.modo-calculado { background: #e8f5e9; color: #2e7d32; }
+.modo-manual   { background: #fff8e1; color: #e65100; }
+
+/* ── Campo sólo lectura (auto-rellenado del login) ───────── */
+.field-readonly .mat-mdc-text-field-wrapper {
+  background: #f0f0f0 !important;
+}
+:host ::ng-deep .field-readonly input[readonly] {
+  color: inherit;
+  cursor: default;
+}
+
+/* ── Campo bloqueado (hora en modo manual) ───────────────── */
+.field-bloqueado .mat-mdc-text-field-wrapper {
+  background: #f5f5f5 !important;
+}
+:host ::ng-deep .field-bloqueado input[readonly] {
+  color: #9e9e9e;
+  cursor: not-allowed;
+}
+.hint-warn {
+  color: #e65100 !important;
+}
+
+/* ── Campo calculado (horas reales auto) ─────────────────── */
+.field-calculado .mat-mdc-text-field-wrapper {
+  background: #f1f8e9 !important;
+}
+:host ::ng-deep .field-calculado input[readonly] {
+  color: #2e7d32;
+  font-weight: 600;
+  cursor: default;
+}
+
 .section-label {
   display: flex;
   align-items: center;
@@ -24,6 +119,57 @@
 
 .section-divider {
   margin-bottom: 20px;
+}
+
+/* ── Tipo de trabajo ─────────────────────────────────────── */
+.tipo-trabajo-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 4px;
+}
+
+.tipo-trabajo-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #555;
+  white-space: nowrap;
+}
+
+.tipo-trabajo-label mat-icon {
+  font-size: 1rem;
+  width: 18px;
+  height: 18px;
+  color: #8E0000;
+}
+
+/* ── Tareas multi-select ─────────────────────────────────── */
+.tareas-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tareas-resumen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #f3e5e5;
+  border-left: 3px solid #8E0000;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: #5a0000;
+}
+
+.tareas-resumen mat-icon {
+  font-size: 1rem;
+  width: 18px;
+  height: 18px;
+  color: #8E0000;
 }
 
 /* ── Grid helpers ────────────────────────────────────────── */
@@ -49,6 +195,25 @@
 }
 
 .full-width { width: 100%; }
+
+/* Hint WO pre-llenado desde gerencia */
+:host ::ng-deep .wo-hint-gerencia { color: #1565c0 !important; font-weight: 500; }
+
+/* Botón editar/bloquear WO */
+.wo-edit-toggle {
+  margin: 4px 0 8px;
+}
+.wo-edit-toggle button {
+  font-size: 0.78rem;
+  height: 28px;
+  line-height: 28px;
+}
+.wo-edit-toggle button mat-icon {
+  font-size: 0.9rem;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
 
 /* ── Work Order preview ──────────────────────────────────── */
 .wo-affix {
@@ -181,6 +346,28 @@
 .desviation-warn { color: #F57F17; }
 .desviation-bad  { color: #C62828; }
 
+/* ── Banner continuación de trabajo ─────────────────────── */
+.continuacion-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #e8eaf6;
+  border-left: 4px solid #3949ab;
+  padding: 12px 16px;
+  border-radius: 6px;
+  color: #1a237e;
+  font-size: 0.88rem;
+}
+.continuacion-banner mat-icon {
+  font-size: 1.3rem; width: 22px; height: 22px;
+  flex-shrink: 0; margin-top: 1px; color: #3949ab;
+}
+.cont-banner-text {
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cont-banner-text strong { font-size: 0.92rem; }
+.cont-banner-text span   { font-size: 0.8rem; opacity: 0.8; }
+
 /* ── Warning banner ──────────────────────────────────────── */
 .warning-banner {
   display: flex;
@@ -260,6 +447,140 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+
+/* ── Modo UNIDAD ─────────────────────────────────────────── */
+.unidad-hint-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #e8f0fe;
+  border-left: 3px solid #1565C0;
+  border-radius: 0 4px 4px 0;
+  font-size: 0.85rem;
+  color: #1a237e;
+}
+.unidad-hint-row mat-icon {
+  font-size: 1rem; width: 18px; height: 18px; color: #1565C0;
+}
+
+/* Lista de trabajos */
+.unidad-list-section {
+  margin-top: 4px;
+  max-width: 65%;
+}
+
+.unidad-list-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #546e7a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+.unidad-list-titulo mat-icon {
+  font-size: 0.95rem;
+  width: 16px;
+  height: 16px;
+  color: #1565c0;
+  flex-shrink: 0;
+}
+.unidad-list-titulo strong { color: #1565c0; text-transform: none; }
+
+.unidad-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.unidad-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+.unidad-item:hover {
+  border-color: #90CAF9;
+  background: #f5f9ff;
+  box-shadow: 0 2px 6px rgba(21,101,192,0.12);
+}
+.unidad-item--selected {
+  border-color: #1565C0 !important;
+  background: #e8f0fe !important;
+  box-shadow: 0 2px 8px rgba(21,101,192,0.2) !important;
+}
+
+.unidad-item-code {
+  font-family: monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1565C0;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.unidad-item-desc {
+  flex: 1;
+  font-size: 0.88rem;
+  color: #212121;
+  white-space: normal;
+  line-height: 1.4;
+}
+.unidad-item-time {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 0.78rem; font-weight: 600; color: #1565C0;
+  background: #E3F2FD; border-radius: 10px;
+  padding: 2px 8px; white-space: nowrap; margin-right: 28px;
+}
+.unidad-item-time mat-icon {
+  font-size: 0.85rem; width: 14px; height: 14px;
+}
+.unidad-item-check {
+  position: absolute; right: 12px;
+  color: #2E7D32; font-size: 1.2rem; width: 22px; height: 22px;
+}
+
+.unidad-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px;
+  background: #FFF3E0;
+  border-left: 4px solid #FB8C00;
+  border-radius: 0 6px 6px 0;
+  color: #E65100;
+  font-size: 0.85rem;
+}
+.unidad-empty mat-icon { color: #FB8C00; }
+
+/* Tiempo en sección Task Code para modo UNIDAD */
+.unidad-time-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f3e5e5;
+  border-left: 3px solid #8E0000;
+  border-radius: 0 4px 4px 0;
+  font-size: 0.85rem;
+  color: #37474F;
+  align-self: center;
+}
+.unidad-time-badge mat-icon { color: #8E0000; font-size: 1.1rem; width: 18px; height: 18px; }
+.text-muted { color: #9e9e9e; }
 
 /* ── Spinner inside button ───────────────────────────────── */
 .btn-spinner {

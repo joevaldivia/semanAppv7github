@@ -1,0 +1,93 @@
+/* ── Variables ──────────────────────────────────────────────── */
+:host {
+  --brand:    #8E0000;
+  --brand-lt: #C62828;
+}
+
+/* ── Banner pre-llenado desde filtro ────────────────────────── */
+.prefill-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e8f5e9;
+  border-left: 4px solid #43a047;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2e7d32;
+}
+.prefill-banner mat-icon { font-size: 1.1rem; width: 18px; height: 18px; flex-shrink: 0; }
+
+/* ── Contenedor ─────────────────────────────────────────────── */
+.page-container {
+  padding: 16px 20px;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Encabezado ─────────────────────────────────────────────── */
+.header-card   { border-left: 5px solid var(--brand); }
+.header-row    { display: flex; align-items: center; justify-content: space-between; }
+.header-info   { display: flex; align-items: center; gap: 16px; }
+.header-icon-wrap {
+  background: var(--brand);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.header-icon  { color: #fff; font-size: 32px; width: 32px; height: 32px; }
+.header-title { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--brand); }
+.header-sub   { margin: 2px 0 0; color: #666; font-size: 0.85rem; }
+
+/* ── Banner error ───────────────────────────────────────────── */
+.error-banner {
+  display: flex; align-items: center; gap: 8px;
+  background: #ffebee; border-left: 4px solid #c62828;
+  padding: 10px 16px; border-radius: 6px; color: #c62828;
+}
+.error-banner button { margin-left: auto; }
+
+/* ── Formulario ─────────────────────────────────────────────── */
+.form-card    { border-left: 5px solid var(--brand-lt); }
+.form-header  { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.form-icon    { color: var(--brand); font-size: 26px; }
+.form-title   { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.form-divider { margin: 12px 0; }
+
+/* ── Etiqueta de sección ────────────────────────────────────── */
+.section-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-weight: 700;
+  color: var(--brand);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  margin: 0 0 14px;
+}
+.section-label mat-icon {
+  font-size: 1rem; width: 18px; height: 18px;
+}
+
+/* ── Grid de campos ─────────────────────────────────────────── */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin-bottom: 4px;
+}
+
+.full-width { width: 100%; }
+
+/* ── Botones ────────────────────────────────────────────────── */
+.form-actions {
+  display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px;
+}
+.btn-spinner { display: inline-block; margin-right: 6px; }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .form-grid  { grid-template-columns: 1fr; }
+  .header-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+}

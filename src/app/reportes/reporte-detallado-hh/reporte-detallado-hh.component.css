@@ -53,6 +53,23 @@
   min-width: 160px;
 }
 
+/* Año: solo 4 dígitos */
+.filter-field--xs {
+  min-width: 90px;
+  max-width: 110px;
+}
+
+/* Mes: hasta "Septiembre" */
+.filter-field--sm {
+  min-width: 130px;
+  max-width: 150px;
+}
+
+/* Técnico: ID + Nombre completo */
+.filter-field--lg {
+  min-width: 220px;
+}
+
 .periodo-activo {
   display: flex;
   align-items: center;

@@ -1,6 +1,7 @@
 export class HorasHombre {
   id!: number;
   codigoTarea!  : string;
+  codigoTrabajo: string = '';
   descTrabajo!: string;
   desviacionHoras!: number;
   estadoTarea!: string;
@@ -14,8 +15,13 @@ export class HorasHombre {
   taskCode!: string;
   descTaskCode!: string;
   trabajosPorTaller!: number;
+  tipoTrabajo: string = 'INICIAL';
+  tareasMroIds: number[] = [];
+  usernameRegistro: string = '';
+  horaInicio: string | null = null;
+  horaFin: string | null = null;
 
-  
+
   constructor() {
     this.fechaRegistro = new Date(); // ¡ESTO ES CLAVE!
   }

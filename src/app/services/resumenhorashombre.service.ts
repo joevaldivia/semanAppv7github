@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class ResumenhorashombreService {
-  private apiUrl = 'http://localhost:8080/api/v1/resumenhorasmes';
+  private apiUrl = '/api/v1/resumenhorasmes';
 
   constructor(private http: HttpClient) { }
 
@@ -20,5 +20,13 @@ export class ResumenhorashombreService {
    */
   actualizarResumenMes(mes: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/actualizar/${mes}`, {});
+  }
+
+  /**
+   * Ejecuta sp_backfill_resumen_mes(p_fecha_inicio) desde una fecha de inicio.
+   * @param fechaInicio formato 'YYYY-MM-DD'
+   */
+  backfill(fechaInicio: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/backfill/${fechaInicio}`, {});
   }
 }

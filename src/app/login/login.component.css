@@ -143,6 +143,37 @@
   letter-spacing: 0.3px;
 }
 
+/* ── Paso 2: selección de cargo ──────────────────────────── */
+.cargo-step-icon-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.cargo-step-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: #8E0000;
+  opacity: 0.85;
+}
+.cargo-step-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+  margin: 0 0 6px;
+}
+.cargo-step-hint {
+  font-size: 0.82rem;
+  color: #757575;
+  text-align: center;
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+.cargo-select-field {
+  margin-bottom: 16px;
+}
+
 /* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 480px) {
   .login-header { padding: 28px 20px 22px; }

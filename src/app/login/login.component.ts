@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -23,6 +24,7 @@ import { UserService } from '../services/user.service';
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatCheckboxModule,
@@ -37,6 +39,11 @@ export class LoginComponent implements OnInit {
   errorMessage = '';
   showPassword = false;
   readonly currentYear = new Date().getFullYear();
+
+  // Step 2: cargo selection
+  showCargoSelector = false;
+  cargoOptions: string[] = [];
+  selectedCargo = '';
 
   constructor(
     private fb: FormBuilder,
@@ -84,7 +91,25 @@ export class LoginComponent implements OnInit {
           } else {
             localStorage.removeItem('rememberedUser');
           }
-          this.router.navigate(['/home']);
+
+          if (response.workshop) {
+            this.authService.setWorkshop(response.workshop);
+            this.authService.setWorkshopType('workshop');
+            this.router.navigate(['/home']);
+          } else {
+            const opts: string[] = [];
+            if (response.cargo)  opts.push(response.cargo);
+            if (response.cargo2) opts.push(response.cargo2);
+
+            if (opts.length > 0) {
+              this.cargoOptions  = opts;
+              this.selectedCargo = opts[0];
+              this.showCargoSelector = true;
+            } else {
+              this.authService.setWorkshop('');
+              this.router.navigate(['/home']);
+            }
+          }
         } else {
           this.errorMessage = response.message || 'Credenciales incorrectas';
         }
@@ -95,6 +120,12 @@ export class LoginComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  confirmarCargo(): void {
+    this.authService.setWorkshop(this.selectedCargo);
+    this.authService.setWorkshopType('cargo');
+    this.router.navigate(['/home']);
   }
 
   togglePasswordVisibility(): void { this.showPassword = !this.showPassword; }

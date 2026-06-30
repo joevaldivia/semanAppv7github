@@ -8,8 +8,8 @@ import { HorasHombre } from '../models/horashombre';
 })
 export class HorashombreService {
 
-  private apiUrl = 'http://localhost:8080/api/v1/horas-hombre';
-  private apiUrlById = 'http://localhost:8080/horas-hombre';
+  private apiUrl = '/api/v1/horas-hombre';
+  private apiUrlById = '/api/v1/horas-hombre';
   constructor(private http: HttpClient) { }
 
  getHorasHombre(id: number): Observable<Object> {

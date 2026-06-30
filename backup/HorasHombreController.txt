@@ -1,0 +1,148 @@
+package semanmro.controller;
+
+import java.util.List;
+import java.util.Map;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import semanmro.repository.WorkOrderRepository;
+
+import jakarta.validation.Valid;
+
+import semanmro.exception.ResourceNotFoundException;
+import semanmro.model.HorasHombre;
+import semanmro.model.HorasHombreTarea;
+import semanmro.model.WorkOrder;
+import semanmro.repository.HorasHombreRepository;
+import semanmro.repository.HorasHombreTareaRepository;
+
+@RestController
+@RequestMapping("/api/v1/horas-hombre")  
+@CrossOrigin(origins = {"http://localhost:4200", "http://localhost:8100", "http://localhost", "ionic://localhost"})
+public class HorasHombreController {
+	
+	@Autowired
+    private HorasHombreRepository horasHombreRepository;
+
+	@Autowired
+	private HorasHombreTareaRepository horasHombreTareaRepository;
+
+	@Autowired
+	private WorkOrderRepository workOrderRepository; // Inyectamos el repositorio de Work Order
+
+    @GetMapping("/api/v1/horas-hombre")
+    public List<HorasHombre> getAllHorasHombre() {
+        return horasHombreRepository.findAll();
+    }
+
+    @GetMapping("/horas-hombre/{id}")
+    public ResponseEntity<HorasHombre> getHorasHombreById(@PathVariable(value = "id") Long horasHombreId)
+        throws ResourceNotFoundException {
+        HorasHombre horasHombre = horasHombreRepository.findById(horasHombreId)
+          .orElseThrow(() -> new ResourceNotFoundException("Horas Hombre not found for this id :: " + horasHombreId));
+        return ResponseEntity.ok().body(horasHombre);
+    }
+    
+    @PostMapping("/horas-hombre")
+    public ResponseEntity<HorasHombre> createHorasHombre(@Valid @RequestBody HorasHombre horasHombre) {
+        // 1. Verificar si existe la Work Order con el código proporcionado
+        String codigoTarea = horasHombre.getCodigoTarea();
+        if (codigoTarea != null && !codigoTarea.isEmpty()) {
+        	WorkOrder workOrder = workOrderRepository.findByWorkOrderNo(codigoTarea)
+        		    .orElseGet(() -> {
+        		        WorkOrder nueva = new WorkOrder(codigoTarea, horasHombre.getDescTrabajo());
+        		       
+        		        nueva.setWork_order_no(codigoTarea);
+        		        nueva.setDescripcion(horasHombre.getDescTrabajo() != null ? 
+        		                             horasHombre.getDescTrabajo() : "Orden de trabajo automática");
+        		        // Puedes establecer otros campos si es necesario (ej. estado, fechas)
+        		        return workOrderRepository.save(nueva); // ← Asegúrate de que esto devuelva WorkOrder
+        		    });
+            // Opcional: podrías establecer la relación en horasHombre si tuvieras una clave foránea
+            // horasHombre.setWorkOrderId(workOrder.getId());
+        }
+        
+        // 2. Defaults para campos nullable=false que pueden llegar vacíos desde mobile
+        if (horasHombre.getFechaRegistro() == null) {
+            horasHombre.setFechaRegistro(LocalDateTime.now());
+        }
+        if (horasHombre.getObservaciones() == null) {
+            horasHombre.setObservaciones("");
+        }
+        if (horasHombre.getTaskCode() == null) {
+            horasHombre.setTaskCode("");
+        }
+        if (horasHombre.getDescTaskCode() == null) {
+            horasHombre.setDescTaskCode("");
+        }
+        if (horasHombre.getTipoTrabajo() == null || horasHombre.getTipoTrabajo().isEmpty()) {
+            horasHombre.setTipoTrabajo("INICIAL");
+        }
+        if (horasHombre.getDesviacionHoras() == null) {
+            horasHombre.setDesviacionHoras(java.math.BigDecimal.ZERO);
+        }
+
+        // 3. Guardar las horas hombre
+        HorasHombre saved = horasHombreRepository.save(horasHombre);
+
+        // 4. Guardar tareas seleccionadas en tabla de unión (solo para RECURRENTE)
+        if ("RECURRENTE".equals(saved.getTipoTrabajo())
+                && horasHombre.getTareasMroIds() != null
+                && !horasHombre.getTareasMroIds().isEmpty()) {
+            for (Long tareaId : horasHombre.getTareasMroIds()) {
+                horasHombreTareaRepository.save(new HorasHombreTarea(saved.getId(), tareaId));
+            }
+        }
+
+        return ResponseEntity.ok(saved);
+    }
+
+    @PutMapping("/horas-hombre/{id}")
+    public ResponseEntity<HorasHombre> updateHorasHombre(@PathVariable(value = "id") Long horasHombreId,
+         @Valid @RequestBody HorasHombre horasHombreDetails) throws ResourceNotFoundException {
+        HorasHombre horasHombre = horasHombreRepository.findById(horasHombreId)
+        .orElseThrow(() -> new ResourceNotFoundException("Horas Hombre not found for this id :: " + horasHombreId));
+
+        horasHombre.setPersonaMro(horasHombreDetails.getPersonaMro());
+        horasHombre.setHorasProgramadas(horasHombreDetails.getHorasProgramadas());
+        horasHombre.setHorasReales(horasHombreDetails.getHorasReales());
+        horasHombre.setDesviacionHoras(horasHombreDetails.getDesviacionHoras());
+        horasHombre.setCodigoTarea(horasHombreDetails.getCodigoTarea());
+        horasHombre.setDescTrabajo(horasHombreDetails.getDescTrabajo());
+        horasHombre.setObservaciones(horasHombreDetails.getObservaciones());
+        horasHombre.setFechaTrabajo(horasHombreDetails.getFechaTrabajo());
+        horasHombre.setFechaRegistro(horasHombreDetails.getFechaRegistro());
+        horasHombre.setEstadoTarea(horasHombreDetails.getEstadoTarea());
+        horasHombre.setWorkshop(horasHombreDetails.getWorkshop());
+        horasHombre.setTaskCode(horasHombreDetails.getTaskCode());
+        horasHombre.setDescTaskCode(horasHombreDetails.getDescTaskCode());
+        horasHombre.setTipoTrabajo(horasHombreDetails.getTipoTrabajo() != null ? horasHombreDetails.getTipoTrabajo() : "INICIAL");
+
+        final HorasHombre updatedHorasHombre = horasHombreRepository.save(horasHombre);
+        return ResponseEntity.ok(updatedHorasHombre);
+    }
+
+    @DeleteMapping("/horas-hombre/{id}")
+    public Map<String, Boolean> deleteEmployee(@PathVariable(value = "id") Long employeeId)
+         throws ResourceNotFoundException {
+        HorasHombre employee = horasHombreRepository.findById(employeeId)
+       .orElseThrow(() -> new ResourceNotFoundException("Employee not found for this id :: " + employeeId));
+
+        horasHombreRepository.delete(employee);
+        Map<String, Boolean> response = new HashMap<>();
+        response.put("deleted", Boolean.TRUE);
+        return response;
+    }
+
+}

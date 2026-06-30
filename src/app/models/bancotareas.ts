@@ -6,5 +6,5 @@ export interface BancoTareas {
   horasProgramadas: number;
   pctFactor: number;
   estado: string;
-  
+  workshop?: string;
 }

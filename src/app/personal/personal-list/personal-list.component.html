@@ -11,35 +11,246 @@
             <p class="page-subtitle">Gestión del personal técnico</p>
           </div>
         </div>
-        <button mat-raised-button color="primary" routerLink="/add">
+        <button mat-raised-button color="primary"
+                [routerLink]="['/add']"
+                [queryParams]="getAddParams()"
+                *ngIf="isAdmin">
           <mat-icon>person_add</mat-icon> Agregar Personal
         </button>
       </div>
     </mat-card-content>
   </mat-card>
 
-  <!-- Barra de filtros -->
-  <mat-card class="filter-card mat-elevation-z2">
+  <!-- ── Banner de error ──────────────────────────────────── -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button mat-icon-button (click)="errorMessage=''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- ── Formulario Inline de Edición ─────────────────────── -->
+  <mat-card class="edit-form-card mat-elevation-z3" *ngIf="mostrarForm && isAdmin">
+    <mat-card-content>
+
+      <div class="form-header">
+        <mat-icon class="form-icon">manage_accounts</mat-icon>
+        <h2 class="form-title">Editar Personal</h2>
+      </div>
+      <mat-divider style="margin-bottom:16px"></mat-divider>
+
+      <!-- Sección: Identificación -->
+      <p class="section-label"><mat-icon>badge</mat-icon> Identificación</p>
+      <div class="edit-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>DNI</mat-label>
+          <input matInput [(ngModel)]="personalForm.dni" placeholder="Número de DNI">
+          <mat-icon matSuffix>fingerprint</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>NSA</mat-label>
+          <input matInput [(ngModel)]="personalForm.nsa" placeholder="NSA">
+          <mat-icon matSuffix>tag</mat-icon>
+        </mat-form-field>
+      </div>
+
+      <!-- Sección: Datos Personales -->
+      <mat-divider style="margin:4px 0 16px"></mat-divider>
+      <p class="section-label"><mat-icon>person</mat-icon> Datos Personales</p>
+      <div class="edit-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombres *</mat-label>
+          <input matInput [(ngModel)]="personalForm.nombre">
+          <mat-icon matSuffix>person</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Apellidos *</mat-label>
+          <input matInput [(ngModel)]="personalForm.apellido">
+          <mat-icon matSuffix>person_outline</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" [(ngModel)]="personalForm.email">
+          <mat-icon matSuffix>email</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Teléfono</mat-label>
+          <input matInput [(ngModel)]="personalForm.telefono">
+          <mat-icon matSuffix>phone</mat-icon>
+        </mat-form-field>
+      </div>
+
+      <!-- Sección: Información Laboral -->
+      <mat-divider style="margin:4px 0 16px"></mat-divider>
+      <p class="section-label"><mat-icon>engineering</mat-icon> Información Laboral</p>
+      <div class="edit-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Gerencia</mat-label>
+          <mat-select [(ngModel)]="personalForm.gerencia" (ngModelChange)="onGerenciaChangeForm()">
+            <mat-option value="">— Sin gerencia —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g.nombreGerencia">
+              [{{ g.codigoGerencia }}] {{ g.nombreGerencia }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>account_tree</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cargo Principal</mat-label>
+          <mat-select [(ngModel)]="personalForm.cargo" [disabled]="!personalForm.gerencia">
+            <mat-option value="">— Sin cargo —</mat-option>
+            <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+              [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>work</mat-icon>
+          <mat-hint *ngIf="!personalForm.gerencia" style="color:#e65100">
+            Seleccione una gerencia primero
+          </mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cargo Secundario</mat-label>
+          <mat-select [(ngModel)]="personalForm.cargo2" [disabled]="!personalForm.gerencia">
+            <mat-option value="">— Sin cargo secundario —</mat-option>
+            <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+              [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>work_outline</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cargo EASA</mat-label>
+          <mat-select [(ngModel)]="personalForm.cargoEasa">
+            <mat-option value="">— Sin cargo EASA —</mat-option>
+            <mat-option *ngFor="let e of cargoEasaOpciones" [value]="e">{{ e }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>verified_user</mat-icon>
+          <mat-hint style="color:#666">Agencia Europea de Seguridad Aérea — opcional</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Workshop</mat-label>
+          <input matInput [(ngModel)]="personalForm.workshop">
+          <mat-icon matSuffix>business</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Estado</mat-label>
+          <select matNativeControl [(ngModel)]="personalForm.estado">
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="INACTIVO">INACTIVO</option>
+          </select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Fecha de Nacimiento</mat-label>
+          <input matInput type="date" [(ngModel)]="personalForm.fecha_nacimiento">
+          <mat-icon matSuffix>cake</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Fecha de Ingreso</mat-label>
+          <input matInput type="date" [(ngModel)]="personalForm.fecha_ingreso">
+          <mat-icon matSuffix>event</mat-icon>
+        </mat-form-field>
+      </div>
+
+      <mat-divider style="margin:8px 0 16px"></mat-divider>
+      <div class="form-actions">
+        <button mat-stroked-button color="warn" type="button" (click)="cancelarForm()">
+          <mat-icon>cancel</mat-icon> Cancelar
+        </button>
+        <button mat-raised-button color="primary" type="button"
+                (click)="guardarPersonal()" [disabled]="saving">
+          <mat-spinner *ngIf="saving" diameter="18" class="btn-spinner"></mat-spinner>
+          <mat-icon *ngIf="!saving">save</mat-icon>
+          {{ saving ? 'Guardando...' : 'Guardar Cambios' }}
+        </button>
+      </div>
+
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Barra de filtros (solo admin) -->
+  <mat-card class="filter-card mat-elevation-z2" *ngIf="isAdmin">
     <mat-card-content>
       <div class="filter-bar">
-        <mat-icon class="filter-icon">factory</mat-icon>
-        <span class="filter-label">Filtrar por Workshop:</span>
+        <mat-icon class="filter-icon">filter_list</mat-icon>
+        <span class="filter-label">Filtros:</span>
+
+        <mat-form-field appearance="outline" class="filter-field-gerencia">
+          <mat-label>Gerencia</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">account_tree</mat-icon>
+
+          <mat-select [(ngModel)]="selectedGerencia" (ngModelChange)="onGerenciaFilterChange()">
+
+            <!-- Trigger: muestra código con chip de color cuando hay selección -->
+            <mat-select-trigger *ngIf="selectedGerencia">
+              <span class="ger-trigger-chip"
+                    [ngStyle]="getGerenciaStyleByNombre(selectedGerencia)">
+                {{ getCodigoByNombre(selectedGerencia) }}
+              </span>
+              <span class="ger-trigger-nombre">{{ selectedGerencia }}</span>
+            </mat-select-trigger>
+
+            <mat-option [value]="null">— Todas las gerencias —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g.nombreGerencia">
+              <div class="ger-option-row">
+                <span class="ger-code-chip" [ngStyle]="getGerenciaStyle(g.codigoGerencia)">
+                  {{ g.codigoGerencia }}
+                </span>
+                <span class="ger-option-nombre">{{ g.nombreGerencia }}</span>
+              </div>
+            </mat-option>
+
+          </mat-select>
+        </mat-form-field>
 
         <mat-form-field appearance="outline" class="filter-field">
           <mat-label>Workshop</mat-label>
           <mat-select [(ngModel)]="selectedWorkshop" (ngModelChange)="applyFilter()">
-            <mat-option [value]="null">Todos</mat-option>
-            <mat-option *ngFor="let w of workshops" [value]="w">{{ w }}</mat-option>
+            <mat-option [value]="null">— Todos —</mat-option>
+            <mat-option *ngFor="let w of workshopOptions" [value]="w">{{ w }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Cargo Principal</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">work_outline</mat-icon>
+          <mat-select [(ngModel)]="selectedCargo" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">— Todos —</mat-option>
+            <mat-option *ngFor="let c of cargoOptions" [value]="c">{{ c }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <!-- Toggle EASA -->
+        <button class="easa-toggle-btn"
+                [class.easa-toggle-btn--active]="filtroEasa"
+                (click)="filtroEasa = !filtroEasa; applyFilter()"
+                [matTooltip]="filtroEasa ? 'Mostrando solo personal con cargo EASA — clic para quitar' : 'Ver solo personal con cargo EASA'"
+                matTooltipPosition="above">
+          <mat-icon>workspace_premium</mat-icon>
+          <span>EASA</span>
+        </button>
+
+        <mat-form-field appearance="outline" class="filter-field-persona">
+          <mat-label>Persona</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">person_search</mat-icon>
+          <mat-select [(ngModel)]="selectedPersona" (ngModelChange)="applyFilter()">
+            <mat-option [value]="null">— Todas las personas —</mat-option>
+            <mat-option *ngFor="let p of personasOptions" [value]="p.id">
+              <div class="persona-option-row">
+                <span class="persona-dni-chip">{{ p.dni }}</span>
+                <span class="persona-nombre-opt">{{ p.apellido }}, {{ p.nombre }}</span>
+              </div>
+            </mat-option>
           </mat-select>
         </mat-form-field>
 
         <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilter()">
-          <mat-icon>close</mat-icon> Limpiar filtro
+          <mat-icon>close</mat-icon> Limpiar
         </button>
 
         <span class="filter-result" *ngIf="filtroActivo">
           <mat-icon class="result-icon">group</mat-icon>
-          {{ dataSource.data.length }} persona(s) en <strong>{{ selectedWorkshop }}</strong>
+          {{ dataSource.data.length }} persona(s)
         </span>
       </div>
     </mat-card-content>
@@ -49,6 +260,51 @@
   <mat-card class="table-card mat-elevation-z2">
     <div class="table-overflow">
       <mat-table [dataSource]="dataSource" class="full-width-table hh-drag-table mat-elevation-z8">
+
+        <!-- Avatar: indicador de usuario del sistema -->
+        <ng-container matColumnDef="avatar">
+          <mat-header-cell *matHeaderCellDef class="col-avatar">
+            <mat-icon matTooltip="¿Tiene usuario de acceso?">manage_accounts</mat-icon>
+          </mat-header-cell>
+          <mat-cell *matCellDef="let row" class="col-avatar">
+            <div class="user-avatar"
+                 [class.user-avatar--active]="tieneUsuario(row.dni)"
+                 [class.user-avatar--inactive]="!tieneUsuario(row.dni)"
+                 [matTooltip]="tieneUsuario(row.dni)
+                   ? 'Usuario: ' + getUsernameByDni(row.dni)
+                   : 'Sin usuario de acceso al sistema'"
+                 matTooltipPosition="right">
+              <mat-icon>{{ tieneUsuario(row.dni) ? 'person' : 'person_off' }}</mat-icon>
+            </div>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Carga de Horas -->
+        <ng-container matColumnDef="cargaHoras">
+          <mat-header-cell *matHeaderCellDef>Carga de Horas</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <div class="carga-badges">
+              <span class="carga-badge"
+                    [ngClass]="alertClass(alertLevel(getStats(row.id).hoy, 8, 8))"
+                    [matTooltip]="'Hoy: ' + getStats(row.id).hoy.toFixed(1) + 'h (límite 8h)'">
+                <mat-icon class="carga-icon">{{ alertIcon(alertLevel(getStats(row.id).hoy, 8, 8)) }}</mat-icon>
+                <span>D {{ getStats(row.id).hoy | number:'1.0-1' }}h</span>
+              </span>
+              <span class="carga-badge"
+                    [ngClass]="alertClass(alertLevel(getStats(row.id).semana, 48, 40))"
+                    [matTooltip]="'Semana: ' + getStats(row.id).semana.toFixed(1) + 'h (límite 48h)'">
+                <mat-icon class="carga-icon">{{ alertIcon(alertLevel(getStats(row.id).semana, 48, 40)) }}</mat-icon>
+                <span>S {{ getStats(row.id).semana | number:'1.0-1' }}h</span>
+              </span>
+              <span class="carga-badge"
+                    [ngClass]="alertClass(alertLevel(getStats(row.id).mes, 192, 160))"
+                    [matTooltip]="'Mes: ' + getStats(row.id).mes.toFixed(1) + 'h (límite 192h)'">
+                <mat-icon class="carga-icon">{{ alertIcon(alertLevel(getStats(row.id).mes, 192, 160)) }}</mat-icon>
+                <span>M {{ getStats(row.id).mes | number:'1.0-1' }}h</span>
+              </span>
+            </div>
+          </mat-cell>
+        </ng-container>
 
         <!-- DNI -->
         <ng-container matColumnDef="dni">
@@ -72,6 +328,49 @@
         <ng-container matColumnDef="apellido">
           <mat-header-cell *matHeaderCellDef>Apellidos</mat-header-cell>
           <mat-cell *matCellDef="let row">{{ row.apellido }}</mat-cell>
+        </ng-container>
+
+        <!-- Cargo -->
+        <ng-container matColumnDef="cargo">
+          <mat-header-cell *matHeaderCellDef>Cargo</mat-header-cell>
+          <mat-cell *matCellDef="let row">{{ row.cargo || '—' }}</mat-cell>
+        </ng-container>
+
+        <!-- Cargo EASA -->
+        <ng-container matColumnDef="cargoEasa">
+          <mat-header-cell *matHeaderCellDef>
+            <div style="display:flex;align-items:center;gap:4px">
+              <mat-icon style="font-size:16px;width:16px;height:16px;color:#fff"
+                        matTooltip="Agencia Europea de Seguridad Aérea (EASA)">
+                workspace_premium
+              </mat-icon>
+              EASA
+            </div>
+          </mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <div *ngIf="row.cargoEasa; else sinEasa" class="easa-cell">
+              <mat-icon class="easa-icon">verified</mat-icon>
+              <span class="easa-label">{{ row.cargoEasa }}</span>
+            </div>
+            <ng-template #sinEasa>
+              <span class="text-muted">—</span>
+            </ng-template>
+          </mat-cell>
+        </ng-container>
+
+        <!-- Gerencia -->
+        <ng-container matColumnDef="gerencia">
+          <mat-header-cell *matHeaderCellDef>Gerencia</mat-header-cell>
+          <mat-cell *matCellDef="let row">
+            <span *ngIf="row.gerencia"
+                  class="ger-code-chip"
+                  [ngStyle]="getGerenciaStyleByNombre(row.gerencia)"
+                  [matTooltip]="row.gerencia"
+                  matTooltipPosition="above">
+              {{ getCodigoByNombre(row.gerencia) || row.gerencia }}
+            </span>
+            <span *ngIf="!row.gerencia" class="text-muted">—</span>
+          </mat-cell>
         </ng-container>
 
         <!-- Workshop -->
@@ -122,12 +421,14 @@
           <mat-cell *matCellDef="let row" class="actions-cell">
             <button mat-icon-button color="warn"
                     (click)="deletePersonal(row.id)"
-                    matTooltip="Eliminar">
+                    matTooltip="Eliminar"
+                    *ngIf="isAdmin">
               <mat-icon>delete</mat-icon>
             </button>
-            <button mat-icon-button
-                    [routerLink]="['/edit', row.id]"
-                    matTooltip="Editar">
+            <button mat-icon-button color="primary"
+                    (click)="abrirEditar(row)"
+                    matTooltip="Editar"
+                    *ngIf="isAdmin">
               <mat-icon>edit</mat-icon>
             </button>
             <button mat-icon-button color="primary"

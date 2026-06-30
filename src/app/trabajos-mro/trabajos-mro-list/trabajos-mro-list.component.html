@@ -1,0 +1,551 @@
+<!-- ══════════════════════════════════════════════════════════
+     GESTIÓN DE TRABAJOS MRO
+     ══════════════════════════════════════════════════════════ -->
+<div class="page-container">
+
+  <!-- ── Encabezado ──────────────────────────────────────── -->
+  <mat-card class="header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="header-row">
+        <div class="header-info">
+          <div class="header-icon-wrap">
+            <mat-icon class="header-icon">flight_takeoff</mat-icon>
+          </div>
+          <div>
+            <h1 class="header-title">Trabajos MRO</h1>
+            <p class="header-sub">Gestión de trabajos recurrentes aeronáuticos y sus tareas</p>
+          </div>
+        </div>
+        <button mat-raised-button color="primary" (click)="abrirNuevoTrabajo()"
+                *ngIf="isAdmin">
+          <mat-icon>add_circle</mat-icon> Nuevo Trabajo
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Error global ─────────────────────────────────────── -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button mat-icon-button (click)="errorMessage=''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- ── Formulario Nuevo / Editar Trabajo ────────────────── -->
+  <mat-card class="form-card mat-elevation-z3" *ngIf="mostrarFormTrabajo">
+    <mat-card-content>
+      <div class="form-header">
+        <mat-icon class="form-icon">{{ editandoTrabajo ? 'edit' : 'add_circle' }}</mat-icon>
+        <h2 class="form-title">{{ editandoTrabajo ? 'Editar Trabajo' : 'Nuevo Trabajo MRO' }}</h2>
+      </div>
+      <mat-divider class="form-divider"></mat-divider>
+
+      <div class="form-grid-3">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Código del Trabajo</mat-label>
+          <input matInput [(ngModel)]="trabajoForm.codigoTrabajo" placeholder="Ej: ENG-001">
+          <mat-icon matSuffix>qr_code_2</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Descripción del Trabajo</mat-label>
+          <input matInput [(ngModel)]="trabajoForm.descripcionTrabajo" placeholder="Ej: INNER CYLINDER ASSEMBLY">
+          <mat-icon matSuffix>engineering</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Tipo de Trabajo</mat-label>
+          <select matNativeControl name="tipoTrabajo" [(ngModel)]="trabajoForm.tipoTrabajo">
+            <option value="">-- Seleccione --</option>
+            <option value="Operaciones">Operaciones</option>
+            <option value="Administracion">Administración</option>
+          </select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Gerencia</mat-label>
+          <mat-select [(ngModel)]="trabajoForm.gerencia"
+                      (ngModelChange)="onGerenciaChange($event)">
+            <mat-option value="">— Sin gerencia —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g.codigoGerencia">
+              [{{ g.codigoGerencia }}] {{ g.nombreGerencia }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>account_tree</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Aircraft{{ aircraftRequerido ? ' *' : ' (Opcional)' }}</mat-label>
+          <input matInput [(ngModel)]="trabajoForm.aircraft"
+                 placeholder="Ej: B737, A320"
+                 [required]="aircraftRequerido">
+          <mat-icon matSuffix>flight</mat-icon>
+          <mat-hint *ngIf="!aircraftRequerido" style="color:#888">
+            No requerido para trabajos de Administración
+          </mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>OEM</mat-label>
+          <input matInput [(ngModel)]="trabajoForm.oem" placeholder="Ej: BOEING">
+          <mat-icon matSuffix>precision_manufacturing</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Unidad de Trabajo</mat-label>
+          <mat-select [(ngModel)]="trabajoForm.unidadTrabajo"
+                      [disabled]="!trabajoForm.gerencia">
+            <mat-option value="">— Seleccione —</mat-option>
+            <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+              [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>straighten</mat-icon>
+          <mat-hint *ngIf="!trabajoForm.gerencia" style="color:#e65100">
+            Seleccione una gerencia primero
+          </mat-hint>
+        </mat-form-field>
+
+        <!-- Workshop — solo visible para Gerencia de Componentes -->
+        <mat-form-field appearance="outline" class="full-width"
+                        *ngIf="formGerenciaEsComponentes">
+          <mat-label>Workshop</mat-label>
+          <mat-select [(ngModel)]="trabajoForm.workshop"
+                      [disabled]="secciones.length === 0">
+            <mat-option value="">— Seleccione —</mat-option>
+            <mat-option *ngFor="let w of workshopFormOptions" [value]="w">{{ w }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>build</mat-icon>
+          <mat-hint *ngIf="secciones.length === 0" style="color:#888">
+            Seleccione una gerencia primero
+          </mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Tiempo del Trabajo (HH.MM)</mat-label>
+          <input matInput type="number" step="0.01" min="0"
+                 [(ngModel)]="trabajoForm.tiempoTrabajo"
+                 placeholder="Ej: 2.30 = 2h 30min">
+          <mat-icon matSuffix>schedule</mat-icon>
+          <mat-hint>Formato: horas.minutos — Ej: 1.45 = 1h 45min</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <!-- Observaciones: fila completa -->
+      <mat-form-field appearance="outline" class="full-width" style="margin-top:8px;">
+        <mat-label>Observaciones (opcional)</mat-label>
+        <textarea matInput
+                  [(ngModel)]="trabajoForm.observaciones"
+                  rows="2"
+                  placeholder="Notas adicionales sobre este trabajo...">
+        </textarea>
+        <mat-icon matSuffix>comment</mat-icon>
+      </mat-form-field>
+
+      <!-- Info auditoría (solo al editar) -->
+      <div class="audit-info" *ngIf="editandoTrabajo && (trabajoForm.usernameRegistro || trabajoForm.fechaRegistro)">
+        <mat-icon class="audit-icon">info_outline</mat-icon>
+        <span *ngIf="trabajoForm.usernameRegistro">
+          Registrado por <strong>{{ trabajoForm.usernameRegistro }}</strong>
+        </span>
+        <span *ngIf="trabajoForm.fechaRegistro">
+          el <strong>{{ trabajoForm.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</strong>
+        </span>
+      </div>
+
+      <mat-divider class="form-divider"></mat-divider>
+      <div class="form-actions">
+        <button mat-stroked-button color="warn" type="button" (click)="cancelarFormTrabajo()">
+          <mat-icon>cancel</mat-icon> Cancelar
+        </button>
+        <button mat-raised-button color="primary" type="button"
+                (click)="guardarTrabajo()" [disabled]="savingTrabajo">
+          <mat-spinner *ngIf="savingTrabajo" diameter="18" class="btn-spinner"></mat-spinner>
+          <mat-icon *ngIf="!savingTrabajo">save</mat-icon>
+          {{ savingTrabajo ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Filtros ──────────────────────────────────────────── -->
+  <mat-card class="filter-card mat-elevation-z1">
+    <mat-card-content>
+      <div class="filter-row">
+        <mat-icon class="filter-icon">filter_list</mat-icon>
+        <span class="filter-label">Filtros</span>
+
+        <mat-form-field appearance="outline" class="filter-field-gerencia">
+          <mat-label>Gerencia</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">account_tree</mat-icon>
+          <mat-select [(ngModel)]="filtroGerencia" (ngModelChange)="onFiltroGerenciaChange()">
+            <mat-select-trigger>
+              <ng-container *ngIf="gerenciaSeleccionada as g">
+                <span class="ger-trigger-chip">{{ g.codigoGerencia }}</span>
+                <span class="ger-trigger-nombre">{{ g.nombreGerencia }}</span>
+              </ng-container>
+            </mat-select-trigger>
+            <mat-option value="">— Todas —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g.codigoGerencia">
+              <div class="ger-option-row">
+                <span class="ger-code-chip">{{ g.codigoGerencia }}</span>
+                <span class="ger-option-nombre">{{ g.nombreGerencia }}</span>
+              </div>
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Aircraft</mat-label>
+          <select matNativeControl [ngModel]="filtroAircraft"
+                  (change)="filtroAircraft = $any($event.target).value; applyFilters()">
+            <option value="">Todos</option>
+            <option *ngFor="let a of aircraftOptions" [value]="a">{{ a }}</option>
+          </select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field-unidad">
+          <mat-label>Unidad Trabajo</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">straighten</mat-icon>
+          <mat-select [(ngModel)]="filtroUnidad" (ngModelChange)="applyFilters()"
+                      [disabled]="!filtroGerencia">
+            <mat-select-trigger>
+              <ng-container *ngIf="seccionFiltroSeleccionada as s">
+                <span class="ger-trigger-chip">{{ s.codigoSeccion }}</span>
+                <span class="ger-trigger-nombre">{{ s.nombreSeccion }}</span>
+              </ng-container>
+            </mat-select-trigger>
+            <mat-option value="">— Todas —</mat-option>
+            <mat-option *ngFor="let s of seccionesFiltro" [value]="s.nombreSeccion">
+              <div class="ger-option-row">
+                <span class="ger-code-chip">{{ s.codigoSeccion }}</span>
+                <span class="ger-option-nombre">{{ s.nombreSeccion }}</span>
+              </div>
+            </mat-option>
+          </mat-select>
+          <mat-hint *ngIf="!filtroGerencia" style="color:#888">
+            Seleccione gerencia primero
+          </mat-hint>
+        </mat-form-field>
+
+        <!-- Workshop — visible cuando hay secciones cargadas para la gerencia -->
+        <mat-form-field appearance="outline" class="filter-field-workshop"
+                        *ngIf="seccionesFiltro.length > 0">
+          <mat-label>Workshop</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">build</mat-icon>
+          <mat-select [(ngModel)]="filtroWorkshop" (ngModelChange)="applyFilters()">
+            <mat-option value="">— Todos —</mat-option>
+            <mat-option *ngFor="let w of workshopOptions" [value]="w">{{ w }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <!-- Toggle EASA -->
+        <button class="easa-toggle-btn"
+                [class.easa-toggle-btn--active]="filtroEasa"
+                (click)="filtroEasa = !filtroEasa; applyFilters()"
+                matTooltip="{{ filtroEasa ? 'Mostrando solo trabajos EASA — clic para quitar filtro' : 'Filtrar solo trabajos EASA' }}"
+                matTooltipPosition="above">
+          <mat-icon>workspace_premium</mat-icon>
+          <span>EASA</span>
+        </button>
+
+        <button mat-raised-button color="primary" (click)="applyFilters()">
+          <mat-icon>search</mat-icon> Buscar
+        </button>
+
+        <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilters()">
+          <mat-icon>filter_list_off</mat-icon> Limpiar
+        </button>
+
+        <span class="result-count" *ngIf="filtroActivo">
+          {{ filteredTrabajos.length }} resultado(s)
+        </span>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Spinner principal ─────────────────────────────────── -->
+  <div class="loading-wrap" *ngIf="loading">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p>Cargando trabajos MRO...</p>
+  </div>
+
+  <!-- ── Tabla de Trabajos ─────────────────────────────────── -->
+  <mat-card class="table-card mat-elevation-z2" *ngIf="!loading">
+    <mat-card-content class="table-content">
+      <table mat-table [dataSource]="filteredTrabajos" multiTemplateDataRows class="trabajos-table">
+
+        <!-- Columna expand -->
+        <ng-container matColumnDef="expand">
+          <th mat-header-cell *matHeaderCellDef class="col-icon"></th>
+          <td mat-cell *matCellDef="let t" class="col-icon">
+            <button mat-icon-button
+                    [matTooltip]="expandedId === t.id ? 'Ocultar tareas' : 'Ver tareas'"
+                    (click)="toggleExpand(t)">
+              <mat-icon class="expand-icon" [class.rotated]="expandedId === t.id">
+                expand_more
+              </mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <!-- Código -->
+        <ng-container matColumnDef="codigoTrabajo">
+          <th mat-header-cell *matHeaderCellDef>Código</th>
+          <td mat-cell *matCellDef="let t">
+            <span class="code-badge">{{ t.codigoTrabajo || '—' }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Descripción -->
+        <ng-container matColumnDef="descripcionTrabajo">
+          <th mat-header-cell *matHeaderCellDef>Descripción del Trabajo</th>
+          <td mat-cell *matCellDef="let t" class="desc-cell">
+            <mat-icon class="row-icon">build_circle</mat-icon>
+            {{ t.descripcionTrabajo }}
+          </td>
+        </ng-container>
+
+        <!-- Aircraft -->
+        <ng-container matColumnDef="aircraft">
+          <th mat-header-cell *matHeaderCellDef>Aircraft</th>
+          <td mat-cell *matCellDef="let t">
+            <div class="aircraft-cell">
+              <mat-icon class="small-icon">flight</mat-icon>
+              {{ t.aircraft }}
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- OEM -->
+        <ng-container matColumnDef="oem">
+          <th mat-header-cell *matHeaderCellDef>OEM</th>
+          <td mat-cell *matCellDef="let t">{{ t.oem }}</td>
+        </ng-container>
+
+        <!-- Tipo -->
+        <ng-container matColumnDef="tipoTrabajo">
+          <th mat-header-cell *matHeaderCellDef>Tipo</th>
+          <td mat-cell *matCellDef="let t">
+            <span class="tipo-chip" [ngClass]="getTipoClass(t.tipoTrabajo)">
+              <mat-icon class="chip-icon">{{ t.tipoTrabajo === 'Operaciones' ? 'handyman' : 'admin_panel_settings' }}</mat-icon>
+              {{ t.tipoTrabajo }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Gerencia -->
+        <ng-container matColumnDef="gerencia">
+          <th mat-header-cell *matHeaderCellDef>Gerencia</th>
+          <td mat-cell *matCellDef="let t">
+            <span *ngIf="t.gerencia" class="gerencia-chip" [matTooltip]="t.nombreGerencia || ''">
+              <mat-icon class="gerencia-icon">account_tree</mat-icon>
+              {{ t.gerencia }}
+            </span>
+            <span *ngIf="!t.gerencia" class="text-muted">—</span>
+          </td>
+        </ng-container>
+
+        <!-- Unidad -->
+        <ng-container matColumnDef="unidadTrabajo">
+          <th mat-header-cell *matHeaderCellDef>Unidad</th>
+          <td mat-cell *matCellDef="let t">{{ t.unidadTrabajo || '—' }}</td>
+        </ng-container>
+
+        <!-- Tiempo -->
+        <ng-container matColumnDef="tiempoTrabajo">
+          <th mat-header-cell *matHeaderCellDef>Tiempo</th>
+          <td mat-cell *matCellDef="let t">
+            <span class="tiempo-badge">
+              <mat-icon class="small-icon">schedule</mat-icon>
+              {{ formatTiempo(t.tiempoTrabajo) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Acciones -->
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef class="col-actions">Acciones</th>
+          <td mat-cell *matCellDef="let t" class="col-actions">
+            <ng-container *ngIf="isAdmin">
+              <button mat-icon-button color="primary"
+                      matTooltip="Editar trabajo"
+                      (click)="abrirEditarTrabajo(t); $event.stopPropagation()">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn"
+                      matTooltip="Eliminar trabajo"
+                      (click)="eliminarTrabajo(t.id); $event.stopPropagation()">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </ng-container>
+            <span *ngIf="!isAdmin" class="solo-lectura-label">Solo lectura</span>
+          </td>
+        </ng-container>
+
+        <!-- ── Fila detalle (tareas expandibles) ── -->
+        <ng-container matColumnDef="expandedDetail">
+          <td mat-cell *matCellDef="let t" [attr.colspan]="displayedColumns.length">
+            <div class="detail-wrap"
+                 *ngIf="expandedId === t.id">
+
+              <!-- Spinner tareas -->
+              <div class="tareas-loading" *ngIf="loadingTareasId === t.id">
+                <mat-spinner diameter="28"></mat-spinner>
+                <span>Cargando tareas...</span>
+              </div>
+
+              <!-- Sección tareas -->
+              <div class="tareas-section" *ngIf="loadingTareasId !== t.id">
+                <div class="tareas-header">
+                  <mat-icon class="tareas-icon">checklist_rtl</mat-icon>
+                  <span class="tareas-title">
+                    Tareas de <strong>{{ t.descripcionTrabajo }}</strong>
+                  </span>
+                  <button mat-stroked-button color="primary"
+                          (click)="abrirNuevaTarea(t.id)">
+                    <mat-icon>playlist_add</mat-icon> Agregar Tarea
+                  </button>
+                </div>
+
+                <!-- Formulario nueva / editar tarea -->
+                <div class="tarea-form-wrap" *ngIf="tareaFormVisiblePara === t.id">
+                  <mat-card class="tarea-form-card mat-elevation-z1">
+                    <mat-card-content>
+                      <div class="tarea-form-title">
+                        <mat-icon>{{ editandoTareaId ? 'edit_note' : 'note_add' }}</mat-icon>
+                        <span>{{ editandoTareaId ? 'Editar Tarea' : 'Nueva Tarea' }}</span>
+                      </div>
+                      <div class="tarea-form-grid">
+                        <mat-form-field appearance="outline" class="full-width">
+                          <mat-label>Descripción de la Tarea</mat-label>
+                          <input matInput [(ngModel)]="tareaForm.descripcionTarea"
+                                 placeholder="Ej: SOLVENT CLEAN">
+                          <mat-icon matSuffix>task_alt</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="full-width">
+                          <mat-label>Tipo de Tarea</mat-label>
+                          <input matInput [(ngModel)]="tareaForm.tipoTarea"
+                                 placeholder="Ej: CLEANING, INSPECTION">
+                          <mat-icon matSuffix>category</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="full-width">
+                          <mat-label>Work Code</mat-label>
+                          <input matInput [(ngModel)]="tareaForm.workCode"
+                                 placeholder="Ej: WC-100">
+                          <mat-icon matSuffix>qr_code</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="full-width">
+                          <mat-label>Tiempo (HH.MM)</mat-label>
+                          <input matInput type="number" step="0.01" min="0"
+                                 [(ngModel)]="tareaForm.tiempoTarea"
+                                 placeholder="Ej: 0.30 = 30min">
+                          <mat-icon matSuffix>timer</mat-icon>
+                        </mat-form-field>
+                      </div>
+                      <div class="tarea-form-actions">
+                        <button mat-stroked-button color="warn" (click)="cancelarFormTarea()">
+                          <mat-icon>cancel</mat-icon> Cancelar
+                        </button>
+                        <button mat-raised-button color="primary"
+                                (click)="guardarTarea()" [disabled]="savingTarea">
+                          <mat-spinner *ngIf="savingTarea" diameter="16" class="btn-spinner"></mat-spinner>
+                          <mat-icon *ngIf="!savingTarea">save</mat-icon>
+                          {{ savingTarea ? 'Guardando...' : 'Guardar Tarea' }}
+                        </button>
+                      </div>
+                    </mat-card-content>
+                  </mat-card>
+                </div>
+
+                <!-- Tabla de tareas -->
+                <table mat-table [dataSource]="getTareas(t.id)" class="tareas-table"
+                       *ngIf="getTareas(t.id).length > 0; else noTareas">
+
+                  <ng-container matColumnDef="descripcionTarea">
+                    <th mat-header-cell *matHeaderCellDef>Descripción Tarea</th>
+                    <td mat-cell *matCellDef="let tarea">
+                      <mat-icon class="small-icon tarea-row-icon">task_alt</mat-icon>
+                      {{ tarea.descripcionTarea }}
+                    </td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="tipoTarea">
+                    <th mat-header-cell *matHeaderCellDef>Tipo</th>
+                    <td mat-cell *matCellDef="let tarea">{{ tarea.tipoTarea || '—' }}</td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="workCode">
+                    <th mat-header-cell *matHeaderCellDef>Work Code</th>
+                    <td mat-cell *matCellDef="let tarea">
+                      <span class="code-badge-sm">{{ tarea.workCode || '—' }}</span>
+                    </td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="tiempoTarea">
+                    <th mat-header-cell *matHeaderCellDef>Tiempo</th>
+                    <td mat-cell *matCellDef="let tarea">
+                      <span class="tiempo-badge-sm">
+                        <mat-icon class="small-icon">timer</mat-icon>
+                        {{ formatTiempo(tarea.tiempoTarea) }}
+                      </span>
+                    </td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="accionesTarea">
+                    <th mat-header-cell *matHeaderCellDef class="col-actions">Acciones</th>
+                    <td mat-cell *matCellDef="let tarea" class="col-actions">
+                      <button mat-icon-button color="primary"
+                              matTooltip="Editar tarea"
+                              (click)="abrirEditarTarea(tarea)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button color="warn"
+                              matTooltip="Eliminar tarea"
+                              (click)="eliminarTarea(tarea)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </td>
+                  </ng-container>
+
+                  <tr mat-header-row *matHeaderRowDef="displayedColumnsTareas"></tr>
+                  <tr mat-row *matRowDef="let row; columns: displayedColumnsTareas;" class="tarea-row"></tr>
+                </table>
+
+                <ng-template #noTareas>
+                  <div class="no-tareas" *ngIf="tareaFormVisiblePara !== t.id">
+                    <mat-icon>inbox</mat-icon>
+                    <span>No hay tareas registradas — pulse <strong>Agregar Tarea</strong></span>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Filas -->
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let t; columns: displayedColumns;"
+            class="trabajo-row"
+            [class.expanded-row]="expandedId === t.id"
+            (click)="toggleExpand(t)">
+        </tr>
+        <tr mat-row *matRowDef="let t; columns: ['expandedDetail']"
+            class="detail-row"></tr>
+      </table>
+
+      <!-- Tabla vacía -->
+      <div class="empty-state" *ngIf="filteredTrabajos.length === 0">
+        <mat-icon class="empty-icon">airplanemode_inactive</mat-icon>
+        <p>No se encontraron trabajos MRO</p>
+        <button mat-raised-button color="primary" (click)="abrirNuevoTrabajo()">
+          <mat-icon>add</mat-icon> Crear primer trabajo
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+</div>

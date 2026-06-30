@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HorasHombre } from '../../models/horashombre';
 import { HorashombreService } from '../../services/horashombre.service';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -13,14 +13,24 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 
 import { BancotareasService } from '../../services/bancotareas.service';
 import { BancoTareas } from '../../models/bancotareas';
 import { Personal } from '../../personal/personal';
 import { PersonalService } from '../../personal/personal.service';
 import { UserContextService } from '../../services/user-context.service';
+import { AuthService } from '../../services/auth.service';
+import { GerenciaSemansac } from '../../models/gerencia-semansac';
+import { GerenciaSemansacService } from '../../services/gerencia-semansac.service';
+import { forkJoin } from 'rxjs';
 import { WorkOrderService } from '../../services/work-order.service';
 import { ResumenhorashombreService } from '../../services/resumenhorashombre.service';
+import { TrabajosMroService } from '../../services/trabajos-mro.service';
+import { TrabajosMro } from '../../models/trabajos-mro';
+import { TareasMro } from '../../models/tareas-mro';
+import { SeccionGerencia } from '../../models/seccion-gerencia';
+import { SeccionGerenciaService } from '../../services/seccion-gerencia.service';
 import { catchError, of } from 'rxjs';
 
 @Component({
@@ -38,6 +48,7 @@ import { catchError, of } from 'rxjs';
     MatIconModule,
     MatDividerModule,
     MatProgressSpinnerModule,
+    MatButtonToggleModule,
   ],
   templateUrl: './create-horas-hombre.component.html',
   styleUrl: './create-horas-hombre.component.css'
@@ -51,13 +62,21 @@ export class CreateHorasHombreComponent {
   workOrderSuffix = '-2026';
   workOrderDigits: string = '';
 
-  tareas: BancoTareas[] = []; // Usado para llamar a lista de tareas
-  personal: Personal[] = []; // Usado para llamar a lista de personas del MRO
+  tareas: BancoTareas[] = [];
+  personal: Personal[] = [];
+  trabajosMro: TrabajosMro[] = [];
+  trabajoMroSeleccionado: number | null = null;
+  trabajosUnidad: TrabajosMro[] = [];
+  trabajoUnidadSeleccionado: TrabajosMro | null = null;
+  tareasMro: TareasMro[] = [];
+  tareasMroSeleccionadas: number[] = [];
+  tiempoTotalTareas: number = 0;
   descripcionSeleccionada: string = '';
   horasProgramadas: number = 0;
   loading = false;
   errorMessage = '';
   warningMessage = '';
+  modoHoras: 'libre' | 'calculado' | 'manual' = 'libre';
   fechaRegistroString: string = '';
   fechaTrabajoString: string = '';
 
@@ -67,8 +86,14 @@ export class CreateHorasHombreComponent {
   codigoTarea: string = '';
   taskCodesList: any[] = [];
   
-  tareasEncontradas: any[] = []; // Para almacenar las tareas encontradas
-  tareaSeleccionada: any = null; // Para almacenar la tarea seleccionada del array
+  tareasEncontradas: any[] = [];
+  tareaSeleccionada: any = null;
+  userCargoActual  = '';
+  continuandoWO    = '';   // código WO cuando viene de "Continuar trabajo"
+  woFromGerencia   = '';   // WO pre-llenada desde la gerencia del usuario
+  woEditable       = false; // Permite editar WO aunque esté pre-llenada
+  woFullEditValue  = '';    // Valor completo cuando el usuario edita la WO manualmente
+  private gerenciasCache: GerenciaSemansac[] = [];
 
   estadosTarea = [
   { valor: 'Completada', color: 'success', icono: 'bi-check-circle-fill' },
@@ -85,8 +110,21 @@ export class CreateHorasHombreComponent {
               private bancotareasService: BancotareasService,
               private personalService: PersonalService,
               private userContextService: UserContextService,
-              private resumenService: ResumenhorashombreService
+              private resumenService: ResumenhorashombreService,
+              private trabajosMroService: TrabajosMroService,
+              private seccionService: SeccionGerenciaService,
+              private authService: AuthService,
+              private gerenciaService: GerenciaSemansacService,
+              private route: ActivatedRoute
   ) { }
+
+  get mostrarModoUnidad(): boolean {
+    return this.authService.isCargoWorkshop();
+  }
+
+  get workshopLabel(): string {
+    return this.userCargoActual || this.authService.getWorkshop();
+  }
 
   ngOnInit() {
    // 1. Asegurar que tenemos una fecha válida
@@ -112,12 +150,40 @@ export class CreateHorasHombreComponent {
     this.cargarUsuarioLogueado();
     this.loadTareas();
     this.loadPersonal();
-     
+
+  // 2. Si viene del panel "Trabajos en Curso", pre-rellenar la WO
+    const qp = this.route.snapshot.queryParamMap;
+    const woParam       = qp.get('wo');
+    const descParam     = qp.get('desc');
+    const hProgParam    = qp.get('hProg');
+    const continuarFlag = qp.get('continuar');
+
+    if (woParam && continuarFlag === 'true') {
+      this.continuandoWO = woParam;
+      // Extraer los 4 dígitos del medio del formato 2120-XXXX-YYYY
+      const parts = woParam.split('-');
+      if (parts.length >= 3) {
+        this.workOrderDigits = parts[1];
+      }
+      if (descParam) {
+        this.horashombres.descTrabajo = decodeURIComponent(descParam);
+      }
+      // Horas programadas = horas pendientes restantes (no duplicar el total original)
+      this.horashombres.horasProgramadas = hProgParam ? (parseFloat(hProgParam) || 0) : 0;
+    }
   }
 
   // Propiedad calculada que devuelve el código completo
   get fullWorkOrder(): string {
     return this.workOrderPrefix + this.workOrderDigits + this.workOrderSuffix;
+  }
+
+  toggleWoEditable(): void {
+    this.woEditable = !this.woEditable;
+    if (this.woEditable) {
+      // Al desbloquear: mostrar el valor completo para edición libre
+      this.woFullEditValue = this.fullWorkOrder || this.woFromGerencia || '';
+    }
   }
 
   // Método para cargar información del usuario logueado
@@ -136,8 +202,8 @@ export class CreateHorasHombreComponent {
       apellido: userInfo.apellido,
       nombreCompleto: nombreCompleto,
       rol: headerInfo.rol,
-      // Necesitarás ajustar esto según tu estructura
-      workshop: '' // Agrega lógica para obtener workshop si está disponible
+      workshop: this.authService.getWorkshop(),
+      username: this.userContextService.getUserCache()?.username || ''
     };
     
     // OPCIONAL: Verificar permisos
@@ -153,17 +219,14 @@ export class CreateHorasHombreComponent {
   }
 
   asignarUsuarioAlFormulario(): void {
-    // Si tienes acceso directo al ID del personal desde el contexto:
     if (this.usuarioLogueado.id) {
       this.horashombres.personaMro = this.usuarioLogueado.id;
     }
-    
-    // También podrías buscar en la lista de personal por DNI
-    // Pero es mejor si el contexto ya tiene toda la información necesaria
-    
-    // Actualizar el workshop si está en el contexto
     if (this.usuarioLogueado.workshop) {
       this.horashombres.workshop = this.usuarioLogueado.workshop;
+    }
+    if (this.usuarioLogueado.username) {
+      this.horashombres.usernameRegistro = this.usuarioLogueado.username;
     }
     
     // Mostrar información del usuario en consola para depuración
@@ -202,38 +265,17 @@ export class CreateHorasHombreComponent {
   save() {
     this.loading = true;
     this.errorMessage = '';
-
-  
-
-    this.horashombreService.createHorasHombre(this.horashombres)
-       
-     .subscribe({
-        next: (data) => {
-          console.log(data);
-
-          // Actualizar desviación de la work order
-          if (this.horashombres.codigoTarea) {
-            this.actualizarDesviacionWorkOrderPorCodigo(this.horashombres.codigoTarea);
-          }
-
-          // Recalcular resumen del mes (fire-and-forget)
-          const mes = this.fechaTrabajoString.substring(0, 7);
-          if (mes) {
-            this.actualizarResumenDelMes(mes);
-          }
-
-          this.loading = false;
-          this.submitted = true;
-          // Opcional: redirigir a la lista después de un tiempo
-          // setTimeout(() => this.router.navigate(['/personal']), 2000);
-        },
-        error: (error) => {
-          console.log(error);
-          this.loading = false;
-          this.errorMessage = 'Error al guardar el personal. Por favor, intente nuevamente.';
-          // Si quieres más detalles: this.errorMessage = error.message;
-        }
-      });
+    this.horashombreService.createHorasHombre(this.horashombres).subscribe({
+      next: () => {
+        this.loading   = false;
+        this.submitted = true;
+      },
+      error: (error) => {
+        this.loading      = false;
+        this.errorMessage = `Error al guardar: ${error?.status} ${error?.statusText ?? ''} — ${error?.error?.message ?? error?.message ?? 'Sin detalle'}`;
+        console.error('Error guardando horas hombre:', error);
+      }
+    });
   }
 
   onSubmit() {
@@ -241,8 +283,18 @@ export class CreateHorasHombreComponent {
     const advertencias: string[] = [];
 
     // ── Campos obligatorios ────────────────────────────────
-    if (!this.workOrderDigits || this.workOrderDigits.length !== 4) {
-      advertencias.push('Work Order: ingrese exactamente 4 dígitos');
+    if (this.horashombres.tipoTrabajo === 'INICIAL') {
+      if (!this.workOrderDigits || this.workOrderDigits.length !== 4) {
+        advertencias.push('Work Order: ingrese exactamente 4 dígitos');
+      }
+    } else if (this.horashombres.tipoTrabajo === 'RECURRENTE') {
+      if (!this.trabajoMroSeleccionado) {
+        advertencias.push('Trabajo Recurrente: debe seleccionar un trabajo de la lista');
+      }
+    } else if (this.horashombres.tipoTrabajo === 'UNIDAD') {
+      if (!this.trabajoUnidadSeleccionado) {
+        advertencias.push('Trabajo Unidad: debe seleccionar un trabajo de la lista');
+      }
     }
     if (!this.horashombres.personaMro) {
       advertencias.push('Persona: debe seleccionar una persona MRO');
@@ -260,7 +312,17 @@ export class CreateHorasHombreComponent {
     }
 
     // ── Asignaciones principales ───────────────────────────
-    this.horashombres.codigoTarea = this.fullWorkOrder;
+    if (this.horashombres.tipoTrabajo === 'INICIAL') {
+      this.horashombres.codigoTarea = (this.woEditable && this.woFullEditValue)
+        ? this.woFullEditValue
+        : this.fullWorkOrder;
+    } else if (this.horashombres.tipoTrabajo === 'UNIDAD') {
+      // UNIDAD: usar valor editado si el usuario lo modificó, si no la WO de gerencia
+      this.horashombres.codigoTarea = (this.woEditable && this.woFullEditValue)
+        ? this.woFullEditValue
+        : (this.woFromGerencia || this.fullWorkOrder || '');
+    }
+    // RECURRENTE: codigoTarea ya fue asignado en onTrabajoMroChange() con codigoTrabajo real
     this.horashombres.horasProgramadas = Number(this.horashombres.horasProgramadas) || 0;
     this.horashombres.fechaTrabajo = new Date(this.fechaTrabajoString + 'T00:00:00');
 
@@ -268,9 +330,10 @@ export class CreateHorasHombreComponent {
     if (!this.horashombres.estadoTarea) {
       this.horashombres.estadoTarea = 'PENDIENTE';
     }
-    if (!this.horashombres.desviacionHoras) {
-      this.horashombres.desviacionHoras = 0;
-    }
+    // Desviación: H.Programadas - H.Reales → positivo = ahorro, negativo = exceso
+    this.horashombres.desviacionHoras =
+      (Number(this.horashombres.horasProgramadas) || 0) -
+      (Number(this.horashombres.horasReales) || 0);
     if (!this.horashombres.observaciones) {
       this.horashombres.observaciones = '';
     }
@@ -311,8 +374,124 @@ export class CreateHorasHombreComponent {
       this.warningMessage = `Aviso: los siguientes campos fueron truncados para ajustarse a la BD: ${truncados.join(' · ')}`;
     }
 
+    // Fallback: si codigoTarea quedó vacío y hay dígitos en el campo WO, usarlos
+    if (!this.horashombres.codigoTarea && this.workOrderDigits) {
+      this.horashombres.codigoTarea = this.fullWorkOrder;
+    }
+
+    // Hora: en modo manual no se guardan (solo son referencia visual)
+    // En modo calculado: normalizar "HH:MM" → "HH:MM:SS" que requiere Jackson/LocalTime
+    if (this.modoHoras === 'manual') {
+      this.horashombres.horaInicio = null;
+      this.horashombres.horaFin    = null;
+    } else {
+      this.horashombres.horaInicio = this.normalizarHora(this.horashombres.horaInicio);
+      this.horashombres.horaFin    = this.normalizarHora(this.horashombres.horaFin);
+    }
+
     this.submitted = true;
     this.save();
+  }
+
+  onTipoTrabajoChange(): void {
+    this.trabajoMroSeleccionado = null;
+    this.tareasMro = [];
+    this.tareasMroSeleccionadas = [];
+    this.tiempoTotalTareas = 0;
+    this.trabajoUnidadSeleccionado = null;
+    this.horashombres.codigoTarea   = '';
+    this.horashombres.codigoTrabajo = '';
+    this.horashombres.descTrabajo = '';
+    this.horashombres.horasProgramadas = 0;
+
+    if (this.horashombres.tipoTrabajo === 'RECURRENTE') {
+      this.cargarTrabajosRecurrente();
+    }
+    if (this.horashombres.tipoTrabajo === 'UNIDAD') {
+      this.cargarTrabajosUnidad();
+    }
+  }
+
+  cargarTrabajosRecurrente(): void {
+    const userWorkshop = (this.horashombres.workshop || this.authService.getWorkshop()).trim();
+
+    if (!userWorkshop) {
+      // Sin workshop definido: mostrar todos los trabajos
+      this.trabajosMroService.getTrabajosMroList().subscribe({
+        next: (data) => { this.trabajosMro = data; },
+        error: () => { this.errorMessage = 'Error al cargar trabajos recurrentes.'; }
+      });
+      return;
+    }
+
+    // Con workshop: filtrar por la relación seccion.workshop → unidadTrabajo
+    forkJoin({
+      trabajos:  this.trabajosMroService.getTrabajosMroList(),
+      secciones: this.seccionService.getAll()
+    }).subscribe({
+      next: ({ trabajos, secciones }) => {
+        const unidadesDelWorkshop = new Set(
+          (secciones as SeccionGerencia[])
+            .filter(s => (s.workshop ?? '').trim().toLowerCase() === userWorkshop.toLowerCase())
+            .map(s => (s.nombreSeccion ?? '').trim().toLowerCase())
+        );
+        this.trabajosMro = (trabajos as TrabajosMro[]).filter(t =>
+          unidadesDelWorkshop.has((t.unidadTrabajo ?? '').trim().toLowerCase())
+        );
+      },
+      error: () => { this.errorMessage = 'Error al cargar trabajos recurrentes.'; }
+    });
+  }
+
+  cargarTrabajosUnidad(): void {
+    const unidad = this.userCargoActual || this.authService.getWorkshop();
+    this.trabajosMroService.getTrabajosMroList().subscribe({
+      next: (data) => {
+        this.trabajosUnidad = data.filter(t =>
+          (t.unidadTrabajo ?? '').trim().toLowerCase() === unidad.trim().toLowerCase()
+        );
+      },
+      error: () => { this.errorMessage = 'Error al cargar trabajos de la unidad.'; }
+    });
+  }
+
+  onTrabajoUnidadChange(trabajo: TrabajosMro): void {
+    this.trabajoUnidadSeleccionado     = trabajo;
+    this.horashombres.descTrabajo      = trabajo.descripcionTrabajo;
+    this.horashombres.horasProgramadas = trabajo.tiempoTrabajo;
+    this.horashombres.codigoTrabajo    = trabajo.codigoTrabajo || '';
+    // codigoTarea se asigna en onSubmit si el WO está vacío
+  }
+
+  onTrabajoMroChange(id: number): void {
+    this.trabajoMroSeleccionado = id;
+    const trabajo = this.trabajosMro.find(t => t.id === id);
+    if (trabajo) {
+      this.horashombres.descTrabajo      = trabajo.descripcionTrabajo;
+      this.horashombres.codigoTarea      = trabajo.codigoTrabajo || '';
+      this.horashombres.codigoTrabajo    = trabajo.codigoTrabajo || '';
+      this.horashombres.horasProgramadas = trabajo.tiempoTrabajo || 0;
+      this.tareasMroSeleccionadas = [];
+      this.tiempoTotalTareas = 0;
+      this.trabajosMroService.getTareasByTrabajoId(id).subscribe({
+        next: (data) => { this.tareasMro = data; },
+        error: () => { this.errorMessage = 'Error al cargar tareas del trabajo.'; }
+      });
+    }
+  }
+
+  onTareasMroChange(ids: number[]): void {
+    this.tiempoTotalTareas = this.tareasMro
+      .filter(t => ids.includes(t.id))
+      .reduce((sum, t) => sum + Number(t.tiempoTarea), 0);
+    this.horashombres.tareasMroIds = ids;
+    if (ids.length > 0) {
+      this.horashombres.horasProgramadas = this.tiempoTotalTareas;
+    } else {
+      // Sin tareas seleccionadas: recuperar el tiempo total del trabajo
+      const trabajo = this.trabajosMro.find(t => t.id === this.trabajoMroSeleccionado);
+      this.horashombres.horasProgramadas = trabajo?.tiempoTrabajo || 0;
+    }
   }
 
   loadTareas(): void {
@@ -332,15 +511,14 @@ export class CreateHorasHombreComponent {
 }
 
 loadPersonal(): void {
-  
-  this.personalService.getPersonalList().subscribe({
-    next: (data) => {
-      console.log('Datos recibidos de personal:', data);
-     
-      this.personal = data;
-
-      // Después de cargar, intentar preseleccionar la persona del usuario logueado
-        this.preseleccionarPersona();
+  forkJoin({
+    personal:  this.personalService.getPersonalList(),
+    gerencias: this.gerenciaService.getAll()
+  }).subscribe({
+    next: ({ personal, gerencias }) => {
+      this.personal       = personal;
+      this.gerenciasCache = gerencias.filter(g => g.activo !== false);
+      this.preseleccionarPersona();
     },
     error: (error: any) => {
       console.error('Error:', error);
@@ -351,13 +529,27 @@ loadPersonal(): void {
 preseleccionarPersona(): void {
     const dniUsuario = this.userContextService.getDniForQuery();
     if (dniUsuario) {
-      // Buscar la persona en la lista por DNI
       const personaEncontrada = this.personal.find(p => p.dni === dniUsuario);
       if (personaEncontrada) {
-        // Establecer el ID de la persona encontrada
-        this.horashombres.id = personaEncontrada.id;
-        // También actualizar el workshop (si es necesario)
-        this.actualizarWorkshop(personaEncontrada.id);
+        this.horashombres.personaMro = personaEncontrada.id.toString();
+        this.userCargoActual = personaEncontrada.cargo || '';
+
+        // Asignar workshop: prioridad = valor seleccionado en login > workshop de personal_mro > cargo de personal_mro
+        const workshopLogin = this.authService.getWorkshop();
+        if (workshopLogin) {
+          this.horashombres.workshop = workshopLogin;
+        } else if (personaEncontrada.workshop) {
+          this.horashombres.workshop = personaEncontrada.workshop;
+        } else if (personaEncontrada.cargo) {
+          this.horashombres.workshop = personaEncontrada.cargo;
+        }
+
+        // Pre-llenar Work Order desde codigoWo de la gerencia
+        // SOLO para usuarios sin workshop real (cargo-based, ej: GSC).
+        // Usuarios CON workshop (GMC) siguen ingresando 4 dígitos manualmente.
+        if (!personaEncontrada.workshop) {
+          this.aplicarWoDeGerencia(personaEncontrada.gerencia);
+        }
       }
     }
   }
@@ -442,6 +634,18 @@ actualizarCamposDesdeWorkOrder(workOrder: any): void {
     if (workOrder.id) {
       // Si necesitas el ID para otras operaciones
       this.horashombres.codigoTarea = workOrder.work_order_no;
+    }
+  }
+
+  aplicarWoDeGerencia(nombreGerencia: string): void {
+    if (!nombreGerencia || !this.gerenciasCache.length) return;
+    const g = this.gerenciasCache.find(x => x.nombreGerencia === nombreGerencia);
+    if (g?.codigoWo) {
+      this.woFromGerencia  = g.codigoWo;
+      const partes = g.codigoWo.split('-');
+      if (partes.length >= 3) {
+        this.workOrderDigits = partes[1]; // ej: 'SGDL'
+      }
     }
   }
 
@@ -530,14 +734,69 @@ actualizarDescripcion(tareaId: number): void {
 }
 
   onHorasRealesChange(): void {
-  // Si hay código de work order, obtener desviación acumulada del backend
-  if (this.horashombres.codigoTarea) {
-    this.obtenerDesviacionActualPorCodigo(this.horashombres.codigoTarea);
+    const val = Number(this.horashombres.horasReales);
+    if (val > 0) {
+      if (this.modoHoras !== 'manual') {
+        this.modoHoras = 'manual';
+        this.horashombres.horaInicio = '08:00';
+        this.horashombres.horaFin    = '18:00';
+      }
+    } else {
+      if (this.modoHoras === 'manual') {
+        this.modoHoras = 'libre';
+        this.horashombres.horaInicio = null;
+        this.horashombres.horaFin    = null;
+      }
+    }
+    this.recalcularDesviacion();
   }
-  // Redondear a 2 decimales
-  //this.horashombres.desviacionHoras = Math.round(desviacion * 100) / 100;
-  // INICIALIZAR DESVIACIÓN A 0 (¡NUEVO!)
-  this.horashombres.desviacionHoras = 0;
+
+  onHorasProgramadasChange(): void { this.recalcularDesviacion(); }
+
+  onHoraInicioChange(): void { this.recalcularDesdeHorario(); }
+  onHoraFinChange():    void { this.recalcularDesdeHorario(); }
+
+get mensajeModoHoras(): string {
+  if (this.modoHoras === 'calculado') return 'Horas calculadas automáticamente desde el horario registrado';
+  if (this.modoHoras === 'manual')    return 'Modo manual activo · el horario muestra valores de referencia';
+  return 'Registra hora inicio y fin para calcular automáticamente, o escribe las horas directamente';
+}
+
+  private recalcularDesdeHorario(): void {
+    const i = this.horashombres.horaInicio;
+    const f = this.horashombres.horaFin;
+    if (i && f) {
+      const [hI, mI] = i.split(':').map(Number);
+      const [hF, mF] = f.split(':').map(Number);
+      const diff = (hF * 60 + mF) - (hI * 60 + mI);
+      if (diff > 0) {
+        this.horashombres.horasReales = parseFloat((diff / 60).toFixed(2));
+        this.modoHoras = 'calculado';
+      }
+    } else if (!i && !f && this.modoHoras === 'calculado') {
+      this.horashombres.horasReales = 0;
+      this.modoHoras = 'libre';
+    }
+    this.recalcularDesviacion();
+  }
+
+  recalcularDesviacion(): void {
+    this.horashombres.desviacionHoras =
+      (Number(this.horashombres.horasProgramadas) || 0) -
+      (Number(this.horashombres.horasReales) || 0);
+  }
+
+  get desvClass(): string {
+    const d = this.horashombres.desviacionHoras ?? 0;
+    if (d > 0) return 'desv-positivo';
+    if (d < 0) return 'desv-negativo';
+    return 'desv-neutro';
+  }
+
+// "09:15" → "09:15:00"  (Jackson/LocalTime requiere HH:MM:SS)
+private normalizarHora(hora: string | null): string | null {
+  if (!hora) return null;
+  return hora.length === 5 ? hora + ':00' : hora;
 }
 
 getCurrentDateTime(): string {
@@ -704,7 +963,12 @@ limpiarFormulario(): void {
   this.taskCodesList = [];
   this.descripcionSeleccionada = '';
   this.horasProgramadas = 0;
-  
+  this.trabajoMroSeleccionado = null;
+  this.tareasMro = [];
+  this.tareasMroSeleccionadas = [];
+  this.tiempoTotalTareas = 0;
+  this.modoHoras = 'libre';
+
   // Limpiar estado del formulario
   this.submitted = false;
   this.errorMessage = '';
@@ -775,18 +1039,7 @@ actualizarDesviacionWorkOrderPorCodigo(workOrderNo: string): void {
         }
       },
       error: (error) => {
-        console.error('❌ Error actualizando desviación por código:', error);
-        
-        // Mostrar error específico
-        if (error.status === 404) {
-          console.error(`WorkOrder con código ${workOrderNo} no encontrada`);
-          this.mostrarError(`No se encontró la Work Order con código: ${workOrderNo}`);
-        } else if (error.status === 400) {
-          console.error('Error en la solicitud:', error.error);
-          this.mostrarError('Error en la solicitud: ' + (error.error?.error || 'Desconocido'));
-        } else {
-          this.mostrarError('Error al actualizar desviación: ' + error.message);
-        }
+        console.warn('⚠️ Actualización de desviación omitida (pendiente de implementación):', error.message);
       }
     });
 }
@@ -845,8 +1098,7 @@ actualizarInfoEnPantalla(workOrder: any): void {
         }
       },
       error: (error) => {
-        console.error('❌ Error obteniendo desviación:', error);
-        this.mostrarError(`Error obteniendo desviación: ${error.message}`);
+        console.warn('⚠️ Desviación no disponible (se usará 0):', error.message);
       }
     });
   }

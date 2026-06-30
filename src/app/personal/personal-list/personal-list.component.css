@@ -1,5 +1,165 @@
 .full-width-table { width: 100%; }
 
+/* ── Toggle EASA ─────────────────────────────────────────── */
+.easa-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  height: 40px;
+  border: 2px solid #1565C0;
+  border-radius: 20px;
+  background: #fff;
+  color: #1565C0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-width 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+}
+.easa-toggle-btn mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+.easa-toggle-btn:hover {
+  background: #e3f0ff;
+  box-shadow: 0 2px 8px rgba(21,101,192,0.18);
+}
+.easa-toggle-btn--active {
+  background: #fff;
+  color: #1565C0;
+  border-color: #1565C0;
+  border-width: 3px;
+  box-shadow: 0 2px 10px rgba(21,101,192,0.25);
+}
+
+/* ── Celda Cargo EASA ─────────────────────────────────────── */
+.easa-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.easa-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: #1565C0;
+  flex-shrink: 0;
+}
+.easa-label {
+  font-size: 0.8rem;
+  color: #1565C0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Avatar indicador de usuario del sistema ─────────────── */
+.col-avatar {
+  width: 48px;
+  min-width: 48px;
+  padding: 0 4px !important;
+  justify-content: center;
+}
+.user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: default;
+}
+.user-avatar mat-icon {
+  font-size: 1.1rem;
+  width: 18px;
+  height: 18px;
+}
+.user-avatar--active {
+  background: #FFC107;
+  color: #5d4037;
+  box-shadow: 0 1px 4px rgba(255,193,7,0.5);
+}
+.user-avatar--inactive {
+  background: #e0e0e0;
+  color: #9e9e9e;
+}
+
+/* ── Banner de error ─────────────────────────────────────── */
+.error-banner {
+  display: flex; align-items: center; gap: 8px;
+  background: #ffebee; border-left: 4px solid #c62828;
+  padding: 10px 16px; border-radius: 6px; color: #c62828;
+  margin-bottom: 8px;
+}
+.error-banner button { margin-left: auto; }
+
+/* ── Formulario inline de edición ───────────────────────── */
+.edit-form-card {
+  border-left: 5px solid #8E0000;
+  margin-bottom: 16px;
+}
+.form-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.form-icon  { color: #8E0000; font-size: 26px; }
+.form-title { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.section-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-weight: 700; color: #8E0000;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  margin: 0 0 12px;
+}
+.section-label mat-icon { font-size: 1rem; width: 18px; height: 18px; }
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 16px;
+  margin-bottom: 4px;
+}
+.full-width { width: 100%; }
+.form-actions {
+  display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px;
+}
+.btn-spinner { display: inline-block; margin-right: 6px; }
+
+/* ── Página ──────────────────────────────────────────────── */
+.page-container {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Encabezado ──────────────────────────────────────────── */
+.page-header-card { border-left: 5px solid #8E0000; }
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.page-header-info {
+  display: flex; align-items: center; gap: 12px;
+}
+.page-icon  { color: #8E0000; font-size: 32px; width: 32px; height: 32px; }
+.page-title { margin: 0; font-size: 1.4rem; font-weight: 700; color: #8E0000; }
+.page-subtitle { margin: 2px 0 0; color: #666; font-size: 0.85rem; }
+
+/* ── Chips de estado ─────────────────────────────────────── */
+.status-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.chip-active  { background: #e8f5e9; color: #2e7d32; }
+.chip-inactive { background: #ffebee; color: #c62828; }
+.chip-default { background: #e3f2fd; color: #1565C0; }
+
+/* ── Acciones en tabla ───────────────────────────────────── */
+.actions-cell { white-space: nowrap; }
+
 /* ── Barra de filtros ────────────────────────────────────── */
 .filter-card {
   margin: 0 0 16px 0;
@@ -29,6 +189,101 @@
 
 .filter-field {
   width: 220px;
+}
+
+/* ── Filtro de gerencia ampliado ─────────────────────────── */
+.filter-field-gerencia {
+  width: 320px;
+}
+
+.filter-prefix-icon {
+  font-size: 1rem !important;
+  width: 16px !important;
+  height: 16px !important;
+  color: #78909c;
+  margin-right: 2px;
+}
+
+:host ::ng-deep .filter-field-gerencia .mat-mdc-select-value-text,
+:host ::ng-deep .filter-field-gerencia .mdc-floating-label {
+  font-size: 0.82rem;
+}
+
+/* Trigger: chip de código + nombre cuando hay selección */
+.ger-trigger-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.ger-trigger-nombre {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #37474f;
+  vertical-align: middle;
+}
+
+/* Opciones en el dropdown */
+.ger-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ger-code-chip {
+  display: inline-block;
+  min-width: 44px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.ger-option-nombre {
+  font-size: 0.85rem;
+  color: #37474f;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+/* ── Filtro de persona ampliado ──────────────────────────── */
+.filter-field-persona {
+  width: 300px;
+}
+
+:host ::ng-deep .filter-field-persona .mat-mdc-select-value-text,
+:host ::ng-deep .filter-field-persona .mdc-floating-label {
+  font-size: 0.82rem;
+}
+
+.persona-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.persona-dni-chip {
+  display: inline-block;
+  min-width: 72px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #eceff1;
+  color: #37474f;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: monospace;
+  text-align: center;
+  flex-shrink: 0;
+}
+.persona-nombre-opt {
+  font-size: 0.85rem;
+  color: #37474f;
+  white-space: normal;
+  line-height: 1.3;
 }
 
 .filter-result {
@@ -92,4 +347,71 @@
 
 :host ::ng-deep .mat-mdc-header-cell {
   font-size: 2rem;
+}
+
+/* ── Chip de Gerencia ────────────────────────────────────── */
+.gerencia-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #4a148c;
+  background: #f3e5f5;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gerencia-icon {
+  font-size: 0.85rem;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.text-muted { color: #bdbdbd; font-size: 0.85rem; }
+
+/* ── Carga de Horas badges ───────────────────────────────── */
+.carga-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0;
+}
+
+.carga-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.carga-icon {
+  font-size: 0.9rem;
+  width: 14px;
+  height: 14px;
+}
+
+.carga-ok {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.carga-warn {
+  background: #fff8e1;
+  color: #e65100;
+}
+
+.carga-critical {
+  background: #ffebee;
+  color: #c62828;
 }

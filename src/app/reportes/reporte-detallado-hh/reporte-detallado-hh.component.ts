@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { HorasHombre } from '../../models/horashombre';
 import { HorashombreService } from '../../services/horashombre.service';
+import { PersonalService } from '../../personal/personal.service';
+import { Personal } from '../../personal/personal';
 
 // ── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -73,15 +76,20 @@ export class ReporteDetalladoHhComponent implements OnInit {
   readonly HORAS_SEMANA_NORMAL = HORAS_SEMANA_NORMAL;
 
   // ── Estado ────────────────────────────────────────────────────────────────
-  private allData: HorasHombre[] = [];
+  private allData:     HorasHombre[] = [];
+  private personalList: Personal[]   = [];
 
   dataSourceDetalle = new MatTableDataSource<HorasHombre>([]);
   resumenTecnicos: ResumenTecnico[] = [];
+
+  // Lista enriquecida para el dropdown de Técnico: { id, display }
+  tecnicosConNombre: { id: string; display: string }[] = [];
 
   selectedMes:       number | null = null;
   selectedAnio:      number | null = null;
   selectedTecnico:   string = '';
   selectedWorkOrder: string = '';
+  selectedWorkshop:  string = '';
 
   cargando = false;
 
@@ -118,17 +126,18 @@ export class ReporteDetalladoHhComponent implements OnInit {
     return Array.from(years).sort((a, b) => b - a);
   }
 
-  get tecnicos(): string[] {
-    return [...new Set(this.allData.map(r => r.personaMro).filter(Boolean))].sort();
-  }
-
   get workOrders(): string[] {
     return [...new Set(this.allData.map(r => r.codigoTarea).filter(Boolean))].sort();
   }
 
+  get workshops(): string[] {
+    return [...new Set(this.allData.map(r => r.workshop).filter(Boolean))].sort();
+  }
+
   get filtroActivo(): boolean {
     return this.selectedMes !== null || this.selectedAnio !== null
-        || !!this.selectedTecnico   || !!this.selectedWorkOrder;
+        || !!this.selectedTecnico   || !!this.selectedWorkOrder
+        || !!this.selectedWorkshop;
   }
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
@@ -144,22 +153,42 @@ export class ReporteDetalladoHhComponent implements OnInit {
   }
 
   // ── Constructor ───────────────────────────────────────────────────────────
-  constructor(private horashombreService: HorashombreService) {}
+  constructor(
+    private horashombreService: HorashombreService,
+    private personalService: PersonalService,
+  ) {}
 
   ngOnInit(): void { this.reloadData(); }
 
   reloadData(): void {
     this.cargando = true;
-    this.horashombreService.getHorasHombreList().subscribe({
-      next: data => {
-        this.allData = data;
+    forkJoin({
+      hh:       this.horashombreService.getHorasHombreList(),
+      personal: this.personalService.getPersonalList(),
+    }).subscribe({
+      next: ({ hh, personal }) => {
+        this.allData      = hh;
+        this.personalList = personal;
+        this.buildTecnicosConNombre();
         this.applyFilter();
         this.cargando = false;
       },
       error: err => {
-        console.error('Error cargando horas hombre:', err);
+        console.error('Error cargando datos:', err);
         this.cargando = false;
       },
+    });
+  }
+
+  private buildTecnicosConNombre(): void {
+    const idsUnicos = [...new Set(
+      this.allData.map(r => r.personaMro).filter(Boolean)
+    )].sort((a, b) => Number(a) - Number(b));
+
+    this.tecnicosConNombre = idsUnicos.map(id => {
+      const p = this.personalList.find(x => String(x.id) === id);
+      const nombre = p ? `${p.nombre} ${p.apellido}` : '—';
+      return { id, display: `${id} — ${nombre}` };
     });
   }
 
@@ -182,6 +211,9 @@ export class ReporteDetalladoHhComponent implements OnInit {
     if (this.selectedWorkOrder) {
       filtered = filtered.filter(r => r.codigoTarea === this.selectedWorkOrder);
     }
+    if (this.selectedWorkshop) {
+      filtered = filtered.filter(r => r.workshop === this.selectedWorkshop);
+    }
 
     this.dataSourceDetalle.data = filtered;
     this.calcularResumenTecnicos(filtered);
@@ -192,6 +224,7 @@ export class ReporteDetalladoHhComponent implements OnInit {
     this.selectedAnio      = null;
     this.selectedTecnico   = '';
     this.selectedWorkOrder = '';
+    this.selectedWorkshop  = '';
     this.applyFilter();
   }
 

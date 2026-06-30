@@ -1,6 +1,6 @@
 <div class="page-container">
 
-  <!-- Encabezado -->
+  <!-- ── Encabezado ──────────────────────────────────────── -->
   <mat-card class="page-header-card mat-elevation-z2">
     <mat-card-content>
       <div class="page-header">
@@ -11,63 +11,265 @@
             <p class="page-subtitle">Registro y control de horas trabajadas</p>
           </div>
         </div>
-        <button mat-raised-button  color="primary" routerLink="/addhorashombre">
+        <button mat-raised-button routerLink="/addhorashombre">
           <mat-icon>add</mat-icon> Registrar Horas
         </button>
       </div>
     </mat-card-content>
-    
   </mat-card>
 
-  <!-- Barra de filtros -->
-  <mat-card class="filter-card mat-elevation-z2">
-    <mat-card-content>
-      <div class="filter-bar">
+  <!-- ── Banner usuario no-admin ─────────────────────────── -->
+  <div class="user-scope-banner" *ngIf="!isAdmin && !noPersonalFound">
+    <mat-icon>account_circle</mat-icon>
+    <span>Mostrando únicamente tus registros de horas trabajadas</span>
+  </div>
+  <div class="user-scope-warn" *ngIf="noPersonalFound">
+    <mat-icon>warning_amber</mat-icon>
+    <span>No se encontró tu registro en personal MRO. Contacta al administrador para que vincule tu usuario.</span>
+  </div>
+
+  <!-- ── Barra de filtros ─────────────────────────────────── -->
+  <mat-card class="filter-card mat-elevation-z1">
+    <mat-card-content class="filter-content">
+
+      <!-- Fila 1: gerencia + persona + workshop + estado -->
+      <div class="filter-row">
         <mat-icon class="filter-icon">filter_list</mat-icon>
-        <span class="filter-label">Filtrar por:</span>
+        <span class="filter-label">Filtros</span>
 
-        <mat-form-field appearance="outline" class="filter-field">
-          <mat-label>Año</mat-label>
-          <mat-select [(ngModel)]="selectedAnio" (ngModelChange)="applyFilter()">
-            <mat-option [value]="null">Todos</mat-option>
-            <mat-option *ngFor="let a of anios" [value]="a">{{ a }}</mat-option>
+        <mat-form-field appearance="outline" class="filter-field-gerencia" *ngIf="isAdmin || isGerente">
+          <mat-label>Gerencia</mat-label>
+          <mat-icon matPrefix class="ger-prefix-icon">account_tree</mat-icon>
+          <mat-select [(ngModel)]="filtroGerencia" (ngModelChange)="onGerenciaChange()">
+            <mat-select-trigger>
+              <ng-container *ngIf="filtroGerencia">
+                <span class="ger-trigger-chip">{{ getGerenciaCodigo(filtroGerencia) }}</span>
+                <span class="ger-trigger-nombre">{{ filtroGerencia }}</span>
+              </ng-container>
+            </mat-select-trigger>
+            <mat-option value="">— Todas —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g.nombreGerencia">
+              <div class="ger-option-row">
+                <span class="ger-code-chip">{{ g.codigoGerencia }}</span>
+                <span class="ger-option-nombre">{{ g.nombreGerencia }}</span>
+              </div>
+            </mat-option>
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="filter-field">
-          <mat-label>Mes</mat-label>
-          <mat-select [(ngModel)]="selectedMes" (ngModelChange)="applyFilter()">
-            <mat-option [value]="null">Todos</mat-option>
-            <mat-option *ngFor="let m of meses" [value]="m.valor">{{ m.nombre }}</mat-option>
+        <!-- Filtro Persona: vinculado a gerencia seleccionada -->
+        <mat-form-field appearance="outline" class="filter-field-persona" *ngIf="isAdmin || isGerente">
+          <mat-label>Persona</mat-label>
+          <mat-icon matPrefix style="color:#8E0000;font-size:18px;margin-right:4px">person</mat-icon>
+          <mat-select [(ngModel)]="filtroPersona" (ngModelChange)="applyFilter()">
+            <mat-select-trigger>
+              <ng-container *ngIf="filtroPersona">
+                <span class="persona-trigger-id">ID {{ filtroPersona }}</span>
+                <span class="persona-trigger-nombre">{{ getPersonaLabel(filtroPersona) }}</span>
+              </ng-container>
+            </mat-select-trigger>
+            <mat-option value="">— Todas —</mat-option>
+            <mat-option *ngFor="let p of personasParaFiltro" [value]="p.id.toString()">
+              <div class="persona-option-row">
+                <span class="persona-id-chip">{{ p.id }}</span>
+                <span class="persona-option-nombre">{{ p.apellido }}, {{ p.nombre }}</span>
+              </div>
+            </mat-option>
           </mat-select>
         </mat-form-field>
 
-        <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilter()">
-          <mat-icon>close</mat-icon> Limpiar filtro
+        <mat-form-field appearance="outline" class="filter-field-workshop">
+          <mat-label>Workshop</mat-label>
+          <mat-icon matPrefix class="ws-prefix-icon">business</mat-icon>
+          <mat-select [(ngModel)]="filtroWorkshop" (ngModelChange)="applyFilter()">
+            <mat-select-trigger>
+              <span *ngIf="filtroWorkshop" class="ws-trigger-chip">{{ filtroWorkshop }}</span>
+            </mat-select-trigger>
+            <mat-option value="">— Todos —</mat-option>
+            <mat-option *ngFor="let w of workshopOptions" [value]="w">
+              <div class="ws-option-row"><span class="ws-chip">{{ w }}</span></div>
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field-estado">
+          <mat-label>Estado</mat-label>
+          <mat-icon matPrefix class="estado-prefix-icon">flag</mat-icon>
+          <mat-select [(ngModel)]="filtroEstado" (ngModelChange)="applyFilter()">
+            <mat-select-trigger>
+              <span *ngIf="filtroEstado" class="estado-opt-chip" [ngClass]="getStatusClass(filtroEstado)">
+                {{ filtroEstado }}
+              </span>
+            </mat-select-trigger>
+            <mat-option value="">— Todos —</mat-option>
+            <mat-option *ngFor="let e of estadoOptions" [value]="e">
+              <span class="estado-opt-chip" [ngClass]="getStatusClass(e)">{{ e }}</span>
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+      </div>
+
+      <!-- Fila 2: fechas + búsqueda + botón Buscar -->
+      <div class="filter-row">
+        <mat-icon class="filter-icon">date_range</mat-icon>
+        <span class="filter-label">Fecha trabajo</span>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Desde</mat-label>
+          <input matInput type="date"
+                 [(ngModel)]="filtroFechaDesde"
+                 (ngModelChange)="applyFilter()">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Hasta</mat-label>
+          <input matInput type="date"
+                 [(ngModel)]="filtroFechaHasta"
+                 (ngModelChange)="applyFilter()">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field filter-search">
+          <mat-label>Buscar texto</mat-label>
+          <input matInput
+                 [(ngModel)]="filtroBusqueda"
+                 (ngModelChange)="applyFilter()"
+                 placeholder="Work order, descripción…">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <button mat-raised-button class="btn-buscar"
+                (click)="buscar()"
+                [disabled]="loading">
+          <mat-icon>search</mat-icon>
+          {{ loading ? 'Cargando…' : 'Buscar' }}
         </button>
 
-        <span class="filter-result" *ngIf="filtroActivo">
-          <mat-icon class="result-icon">info_outline</mat-icon>
-          {{ dataSource.data.length }} registro(s) encontrado(s)
+        <button mat-raised-button class="btn-pdf"
+                *ngIf="hasBuscado && dataSource.length > 0"
+                (click)="exportarPdf()"
+                matTooltip="Exportar registros visibles a PDF">
+          <mat-icon>picture_as_pdf</mat-icon> Exportar PDF
+        </button>
+
+        <span class="result-badge" *ngIf="hasBuscado">
+          <mat-icon class="result-icon">list</mat-icon>
+          {{ dataSource.length }} registro(s)
         </span>
+
+        <button mat-stroked-button color="warn"
+                *ngIf="filtroActivo || hasBuscado"
+                (click)="clearFilter()">
+          <mat-icon>clear</mat-icon> Limpiar
+        </button>
+      </div>
+
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Card resumen de carga laboral ──────────────────── -->
+  <mat-card class="resumen-card mat-elevation-z3" *ngIf="personaUnicaFiltradaId">
+    <mat-card-content class="resumen-content">
+
+      <div class="resumen-header">
+        <div class="resumen-avatar">
+          <mat-icon>account_circle</mat-icon>
+        </div>
+        <div class="resumen-persona-info">
+          <span class="resumen-nombre">{{ nombrePersonaFiltrada }}</span>
+          <span class="resumen-mes">Resumen de carga laboral — {{ mesActualLabel }}</span>
+        </div>
+        <div class="resumen-limites-nota">
+          <mat-icon>info_outline</mat-icon>
+          <span>Límites reglamentarios: 48 h/semana · 192 h/mes</span>
+        </div>
+      </div>
+
+      <div class="resumen-panels">
+
+        <!-- Panel mensual -->
+        <div class="resumen-panel" [ngClass]="'panel-' + nivelMes">
+          <div class="panel-top">
+            <div class="panel-label">
+              <mat-icon class="panel-icon">calendar_month</mat-icon>
+              <span>Horas este mes</span>
+            </div>
+            <span class="panel-badge" [ngClass]="'badge-' + nivelMes">
+              <mat-icon class="badge-icon">
+                {{ nivelMes === 'ok' ? 'check_circle' : nivelMes === 'warn' ? 'warning_amber' : 'error' }}
+              </mat-icon>
+              {{ nivelMes === 'ok' ? 'Normal' : nivelMes === 'warn' ? 'Atención' : 'Límite superado' }}
+            </span>
+          </div>
+          <div class="panel-valor">
+            {{ horasMesPersona | number:'1.1-1' }}<span class="panel-unidad"> h</span>
+          </div>
+          <div class="panel-limite">de {{ LIMITE_MES }} h permitidas al mes</div>
+          <div class="panel-barra-wrap">
+            <div class="panel-barra-fill" [ngClass]="'fill-' + nivelMes"
+                 [style.width.%]="pctMes"></div>
+          </div>
+          <div class="panel-pct">{{ pctMes | number:'1.0-0' }}% del límite mensual</div>
+        </div>
+
+        <!-- Panel semanal -->
+        <div class="resumen-panel" [ngClass]="'panel-' + nivelSem">
+          <div class="panel-top">
+            <div class="panel-label">
+              <mat-icon class="panel-icon">date_range</mat-icon>
+              <span>Horas esta semana</span>
+            </div>
+            <span class="panel-badge" [ngClass]="'badge-' + nivelSem">
+              <mat-icon class="badge-icon">
+                {{ nivelSem === 'ok' ? 'check_circle' : nivelSem === 'warn' ? 'warning_amber' : 'error' }}
+              </mat-icon>
+              {{ nivelSem === 'ok' ? 'Normal' : nivelSem === 'warn' ? 'Atención' : 'Límite superado' }}
+            </span>
+          </div>
+          <div class="panel-valor">
+            {{ horasSemanalesPersona | number:'1.1-1' }}<span class="panel-unidad"> h</span>
+          </div>
+          <div class="panel-limite">de {{ LIMITE_SEM }} h permitidas a la semana</div>
+          <div class="panel-barra-wrap">
+            <div class="panel-barra-fill" [ngClass]="'fill-' + nivelSem"
+                 [style.width.%]="pctSem"></div>
+          </div>
+          <div class="panel-pct">{{ pctSem | number:'1.0-0' }}% del límite semanal</div>
+        </div>
+
       </div>
     </mat-card-content>
   </mat-card>
 
-  <!-- Tabla con drag & drop -->
-  <mat-card class="table-card  mat-elevation-z2">
+  <!-- ── Loading auxiliar (personal/gerencias) ───────────── -->
+  <div *ngIf="loadingAuxData" class="loading-row">
+    <mat-icon>hourglass_empty</mat-icon> Iniciando…
+  </div>
+
+  <!-- ── Aviso inicial ────────────────────────────────────── -->
+  <div class="no-search-yet" *ngIf="!hasBuscado && !loading && !loadingAuxData">
+    <mat-icon class="no-search-icon">manage_search</mat-icon>
+    <p>Selecciona los filtros deseados y haz clic en <strong>Buscar</strong> para ver los registros.</p>
+  </div>
+
+  <!-- ── Loading datos ────────────────────────────────────── -->
+  <div *ngIf="loading" class="loading-row">
+    <mat-icon>hourglass_empty</mat-icon> Cargando registros…
+  </div>
+
+  <!-- ── Tabla ────────────────────────────────────────────── -->
+  <mat-card class="table-card mat-elevation-z2" *ngIf="hasBuscado && !loading">
     <div class="table-overflow">
 
-      <mat-table #table
-                 [dataSource]="dataSource"
-                 class="hh-drag-table mat-elevation-z8"
+      <mat-table [dataSource]="dataSource"
+                 class="hh-drag-table"
                  cdkDropList
                  (cdkDropListDropped)="drop($event)"
-                 [cdkDropListData]="dataSource.data">
+                 [cdkDropListData]="dataSource">
 
-        <!-- Columna drag handle -->
+        <!-- Drag -->
         <ng-container matColumnDef="drag">
-          <mat-header-cell *matHeaderCellDef class="drag-header-cell mat-header-cell"></mat-header-cell>
+          <mat-header-cell *matHeaderCellDef class="drag-header-cell"></mat-header-cell>
           <mat-cell *matCellDef="let row" class="drag-cell">
             <mat-icon class="drag-cursor">reorder</mat-icon>
           </mat-cell>
@@ -84,7 +286,10 @@
         <!-- Persona -->
         <ng-container matColumnDef="personaMro">
           <mat-header-cell *matHeaderCellDef>Persona</mat-header-cell>
-          <mat-cell *matCellDef="let row">{{ row.personaMro }}</mat-cell>
+          <mat-cell *matCellDef="let row"
+                    [matTooltip]="getPersonaLabel(row.personaMro)">
+            {{ getPersonaLabel(row.personaMro) }}
+          </mat-cell>
         </ng-container>
 
         <!-- Descripción -->
@@ -101,7 +306,7 @@
           </mat-cell>
         </ng-container>
 
-        <!-- Estado Tarea -->
+        <!-- Estado -->
         <ng-container matColumnDef="estadoTarea">
           <mat-header-cell *matHeaderCellDef>Estado</mat-header-cell>
           <mat-cell *matCellDef="let row">
@@ -111,19 +316,19 @@
           </mat-cell>
         </ng-container>
 
-        <!-- Fecha Registro -->
+        <!-- F. Registro -->
         <ng-container matColumnDef="fechaRegistro">
           <mat-header-cell *matHeaderCellDef>F. Registro</mat-header-cell>
-          <mat-cell *matCellDef="let row">{{ row.fechaRegistro }}</mat-cell>
+          <mat-cell *matCellDef="let row">{{ row.fechaRegistro | date:'dd/MM/yy' }}</mat-cell>
         </ng-container>
 
-        <!-- Fecha Trabajo -->
+        <!-- F. Trabajo -->
         <ng-container matColumnDef="fechaTrabajo">
           <mat-header-cell *matHeaderCellDef>F. Trabajo</mat-header-cell>
-          <mat-cell *matCellDef="let row">{{ row.fechaTrabajo }}</mat-cell>
+          <mat-cell *matCellDef="let row">{{ row.fechaTrabajo | date:'dd/MM/yy' }}</mat-cell>
         </ng-container>
 
-        <!-- Horas Programadas -->
+        <!-- H. Programadas -->
         <ng-container matColumnDef="horasProgramadas">
           <mat-header-cell *matHeaderCellDef>H. Program.</mat-header-cell>
           <mat-cell *matCellDef="let row" class="text-center">
@@ -131,7 +336,7 @@
           </mat-cell>
         </ng-container>
 
-        <!-- Horas Reales -->
+        <!-- H. Reales -->
         <ng-container matColumnDef="horasReales">
           <mat-header-cell *matHeaderCellDef>H. Reales</mat-header-cell>
           <mat-cell *matCellDef="let row" class="text-center">
@@ -168,15 +373,14 @@
 
         <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
         <mat-row *matRowDef="let row; columns: displayedColumns;"
-                 cdkDrag
-                 [cdkDragData]="row">
+                 cdkDrag [cdkDragData]="row">
         </mat-row>
 
       </mat-table>
 
-      <div *ngIf="dataSource.data.length === 0" class="no-data-row">
+      <div *ngIf="dataSource.length === 0" class="no-data-row">
         <mat-icon class="no-data-icon">schedule</mat-icon>
-        <p>No se encontraron registros de horas</p>
+        <p>Sin resultados para los filtros aplicados.</p>
       </div>
 
     </div>

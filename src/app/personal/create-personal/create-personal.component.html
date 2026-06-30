@@ -1,70 +1,214 @@
-<h3>Registro de datos del Personal</h3>
-<div [hidden]="submitted" style="width: 400px;">
-    <form #personalForm="ngForm" (ngSubmit)="onSubmit()">
+<!-- ══════════════════════════════════════════════════════════
+     REGISTRAR NUEVO PERSONAL MRO
+     ══════════════════════════════════════════════════════════ -->
+<div class="page-container">
 
-        
-        <div class="form-group">
-            <label for="name">DNI</label>
+  <!-- ── Encabezado ──────────────────────────────────────── -->
+  <mat-card class="header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="header-row">
+        <div class="header-info">
+          <div class="header-icon-wrap">
+            <mat-icon class="header-icon">person_add</mat-icon>
+          </div>
+          <div>
+            <h1 class="header-title">Registrar Personal</h1>
+            <p class="header-sub">Nuevo integrante del personal técnico MRO</p>
+          </div>
+        </div>
+        <button mat-stroked-button routerLink="/personal">
+          <mat-icon>arrow_back</mat-icon> Volver a lista
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
 
-            <input type="text" class="form-control" id="dni" required [(ngModel)]="personal.dni" name="dni">
-        </div>
+  <!-- ── Banner de pre-llenado ────────────────────────────── -->
+  <div class="prefill-banner" *ngIf="prefillBanner">
+    <mat-icon>auto_fix_high</mat-icon>
+    <span>{{ prefillBanner }}</span>
+  </div>
 
-        <div class="form-group">
-            <label for="name">NSA</label>
-            <input type="text" class="form-control" id="nsa" required [(ngModel)]="personal.nsa" name="nsa">
-        </div>
+  <!-- ── Banner de error ────────────────────────────────── -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button mat-icon-button (click)="errorMessage=''"><mat-icon>close</mat-icon></button>
+  </div>
 
-         <div class="form-group">
-            <label for="name">Nombres</label>
-            <input type="text" class="form-control" id="nombre" required [(ngModel)]="personal.nombre" name="nombre">
-        </div>
+  <!-- ── Formulario ─────────────────────────────────────── -->
+  <mat-card class="form-card mat-elevation-z3">
+    <mat-card-content>
 
-         <div class="form-group">
-            <label for="name">Apellidos</label>
-            <input type="text" class="form-control" id="apellido" required [(ngModel)]="personal.apellido" name="apellido">
-        </div>
-        <div class="form-group">
-            <label for="name">Email</label>
-            <input type="text" class="form-control" id="email" required [(ngModel)]="personal.email" name="email">
-        </div>
-        <div class="form-group">
-            <label for="name">Workshop</label>
-            <select class="form-control" id="workshop" required [(ngModel)]="personal.workshop" name="workshop">
-                <option value="" disabled selected>-- Seleccione --</option>
-                <option *ngFor="let workshop of workshops" [value]="workshop.workshop">
-                    {{workshop.workshop}}
-                </option>
-            </select>
-        </div>
+      <div class="form-header">
+        <mat-icon class="form-icon">badge</mat-icon>
+        <h2 class="form-title">Datos del Personal</h2>
+      </div>
+      <mat-divider class="form-divider"></mat-divider>
 
-        <div class="form-group">
-            <label for="name">Fecha Nacimiento</label>
-            <input type="date" class="form-control" id="fecha_nacimiento" required [(ngModel)]="personal.fecha_nacimiento" name="fecha_nacimiento">
-        </div>
+      <!-- ── SECCIÓN 1: Identificación ──────────────────── -->
+      <p class="section-label"><mat-icon>fingerprint</mat-icon> Identificación</p>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>DNI *</mat-label>
+          <input matInput [(ngModel)]="personal.dni" placeholder="Número de DNI">
+          <mat-icon matSuffix>fingerprint</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>NSA</mat-label>
+          <input matInput [(ngModel)]="personal.nsa" placeholder="NSA">
+          <mat-icon matSuffix>tag</mat-icon>
+        </mat-form-field>
+      </div>
 
-        <div class="form-group">
-            <label for="name">Telefono</label>
-            <input type="text" class="form-control" id="telefono" required [(ngModel)]="personal.telefono" name="telefono">
-        </div>
+      <!-- ── SECCIÓN 2: Datos Personales ────────────────── -->
+      <mat-divider class="form-divider"></mat-divider>
+      <p class="section-label"><mat-icon>person</mat-icon> Datos Personales</p>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombres *</mat-label>
+          <input matInput [(ngModel)]="personal.nombre" placeholder="Nombres completos">
+          <mat-icon matSuffix>person</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Apellidos *</mat-label>
+          <input matInput [(ngModel)]="personal.apellido" placeholder="Apellidos completos">
+          <mat-icon matSuffix>person_outline</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" [(ngModel)]="personal.email" placeholder="correo@semansac.com">
+          <mat-icon matSuffix>email</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Teléfono</mat-label>
+          <input matInput [(ngModel)]="personal.telefono" placeholder="999 888 777">
+          <mat-icon matSuffix>phone</mat-icon>
+        </mat-form-field>
+      </div>
 
-         <div class="form-group">
-            <label for="name">Fecha Ingreso</label>
-            <input type="date" class="form-control" id="fecha_ingreso" required [(ngModel)]="personal.fecha_ingreso" name="fecha_ingreso">
-        </div>
+      <!-- ── SECCIÓN 3: Información Laboral ───────────────── -->
+      <mat-divider class="form-divider"></mat-divider>
+      <p class="section-label"><mat-icon>engineering</mat-icon> Información Laboral</p>
+      <div class="form-grid">
 
-         <div class="form-group">
-            <label for="name">Estado</label>
-            <select class ="form-control" id="estado" required [(ngModel)]="personal.estado" name="estado">
-                 <option value="" disabled selected>-- Seleccione --</option>
-                <option value="Activo">Activo</option>
-                <option value="Inactivo">Inactivo</option>
-            </select>
-        </div>
-        <button type="submit" class="btn btn-success">Submit</button>
-    </form>
-</div>
+        <!-- Gerencia -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Gerencia</mat-label>
+          <mat-select [(ngModel)]="personal.gerencia" (ngModelChange)="onGerenciaChange()">
+            <mat-option value="">— Sin gerencia —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g.nombreGerencia">
+              [{{ g.codigoGerencia }}] {{ g.nombreGerencia }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>account_tree</mat-icon>
+        </mat-form-field>
 
-<div [hidden]="!submitted">
-    <h4>Datos guardados en forma exitosa!</h4>
-    <button (click)="submitted = false" class="btn btn-info">Crear otro</button>
+        <!-- Cargo Principal -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cargo Principal</mat-label>
+          <mat-select [(ngModel)]="personal.cargo" [disabled]="!personal.gerencia">
+            <mat-option value="">— Sin cargo —</mat-option>
+            <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+              [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>work</mat-icon>
+          <mat-hint *ngIf="!personal.gerencia" style="color:#e65100">
+            Seleccione una gerencia primero
+          </mat-hint>
+        </mat-form-field>
+
+        <!-- Cargo Secundario -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cargo Secundario</mat-label>
+          <mat-select [(ngModel)]="personal.cargo2" [disabled]="!personal.gerencia">
+            <mat-option value="">— Sin cargo secundario —</mat-option>
+            <mat-option *ngFor="let s of secciones" [value]="s.nombreSeccion">
+              [{{ s.codigoSeccion }}] {{ s.nombreSeccion }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matSuffix>work_outline</mat-icon>
+          <mat-hint *ngIf="personal.gerencia" style="color:#666">
+            Opcional — si ejerce dos funciones
+          </mat-hint>
+        </mat-form-field>
+
+        <!-- Cargo EASA -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cargo EASA</mat-label>
+          <mat-select [(ngModel)]="personal.cargoEasa">
+            <mat-option value="">— Sin cargo EASA —</mat-option>
+            <mat-option *ngFor="let e of cargoEasaOpciones" [value]="e">{{ e }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>verified_user</mat-icon>
+          <mat-hint>Agencia Europea de Seguridad Aérea — opcional</mat-hint>
+        </mat-form-field>
+
+        <!-- Workshop -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Workshop</mat-label>
+          <mat-select [(ngModel)]="personal.workshop"
+                      [disabled]="!workshopEnabled">
+            <mat-option value="">— Sin workshop —</mat-option>
+            <mat-option *ngFor="let w of workshopOptions" [value]="w">{{ w }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>business</mat-icon>
+          <mat-hint *ngIf="!workshopEnabled" style="color:#e65100">
+            Solo disponible para Gerencia de Componentes
+          </mat-hint>
+        </mat-form-field>
+
+        <!-- Estado -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Estado</mat-label>
+          <select matNativeControl [(ngModel)]="personal.estado">
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="INACTIVO">INACTIVO</option>
+          </select>
+        </mat-form-field>
+
+        <!-- Fecha de Nacimiento -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Fecha de Nacimiento</mat-label>
+          <input matInput type="date" [(ngModel)]="personal.fecha_nacimiento">
+          <mat-icon matSuffix>cake</mat-icon>
+          <mat-hint *ngIf="personal.fecha_nacimiento === '1950-01-01'"
+                    style="color:#d32f2f;display:flex;align-items:center;gap:3px">
+            <mat-icon style="font-size:13px;height:13px;width:13px">warning_amber</mat-icon>
+            valor por actualizar
+          </mat-hint>
+        </mat-form-field>
+
+        <!-- Fecha de Ingreso -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Fecha de Ingreso</mat-label>
+          <input matInput type="date" [(ngModel)]="personal.fecha_ingreso">
+          <mat-icon matSuffix>event</mat-icon>
+          <mat-hint *ngIf="personal.fecha_ingreso === '2000-01-01'"
+                    style="color:#d32f2f;display:flex;align-items:center;gap:3px">
+            <mat-icon style="font-size:13px;height:13px;width:13px">warning_amber</mat-icon>
+            valor por actualizar
+          </mat-hint>
+        </mat-form-field>
+
+      </div>
+
+      <!-- ── Botones ─────────────────────────────────────── -->
+      <mat-divider class="form-divider"></mat-divider>
+      <div class="form-actions">
+        <button mat-stroked-button color="warn" type="button" routerLink="/personal">
+          <mat-icon>cancel</mat-icon> Cancelar
+        </button>
+        <button mat-raised-button color="primary" type="button"
+                (click)="onSubmit()" [disabled]="saving">
+          <mat-spinner *ngIf="saving" diameter="18" class="btn-spinner"></mat-spinner>
+          <mat-icon *ngIf="!saving">save</mat-icon>
+          {{ saving ? 'Guardando...' : 'Registrar Personal' }}
+        </button>
+      </div>
+
+    </mat-card-content>
+  </mat-card>
+
 </div>

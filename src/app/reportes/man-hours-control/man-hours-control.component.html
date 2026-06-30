@@ -1,0 +1,421 @@
+<div class="page-container">
+
+  <!-- ── Encabezado EASA ─────────────────────────────────────── -->
+  <div class="easa-header mat-elevation-z3">
+    <div class="easa-header-left">
+      <div class="easa-logo-wrap">
+        <mat-icon class="easa-main-icon">flight_takeoff</mat-icon>
+      </div>
+      <div>
+        <h1 class="easa-title">MAN HOURS CONTROL</h1>
+        <p class="easa-subtitle">SMN FORM 372 · Control de Fatiga de Personal MRO · SEMANSAC</p>
+        <span class="easa-badge">
+          <mat-icon class="easa-badge-icon">verified_user</mat-icon>
+          EASA Part-145 Compliance Monitoring
+        </span>
+      </div>
+    </div>
+    <div class="easa-header-right">
+      <div class="easa-period-display" *ngIf="filtroAnio && filtroMes">
+        <mat-icon>calendar_month</mat-icon>
+        <span>{{ periodoLabel }}</span>
+      </div>
+      <button mat-icon-button matTooltip="Recargar datos" (click)="cargarDatos()">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Filtros + Generar ───────────────────────────────────── -->
+  <mat-card class="filter-card mat-elevation-z1">
+    <mat-card-content class="filter-content">
+      <div class="filter-row">
+
+        <mat-icon class="filter-icon">manage_search</mat-icon>
+        <span class="filter-label">Período</span>
+
+        <mat-form-field appearance="outline" class="f-mes">
+          <mat-label>Mes</mat-label>
+          <mat-icon matPrefix class="fp-icon">calendar_today</mat-icon>
+          <mat-select [(ngModel)]="filtroMes" (ngModelChange)="onPeriodoChange()">
+            <mat-option *ngFor="let m of mesesOpts" [value]="m.val">{{ m.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="f-anio">
+          <mat-label>Año</mat-label>
+          <mat-select [(ngModel)]="filtroAnio" (ngModelChange)="onPeriodoChange()">
+            <mat-option *ngFor="let a of aniosOpts" [value]="a">{{ a }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="filter-sep"></div>
+
+        <mat-icon class="filter-icon">person_search</mat-icon>
+        <span class="filter-label">Persona</span>
+
+        <mat-form-field appearance="outline" class="f-persona">
+          <mat-label>Mecánico / Técnico</mat-label>
+          <mat-icon matPrefix class="fp-icon">engineering</mat-icon>
+          <mat-select [(ngModel)]="filtroPersona" (ngModelChange)="applyFilter()">
+            <mat-option value="">— Todos —</mat-option>
+            <mat-option *ngFor="let p of personaOptions" [value]="p.dni">
+              {{ p.nombre }} &nbsp;·&nbsp; <span class="dni-label">DNI: {{ p.dni }}</span>
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <span class="result-badge">
+          <mat-icon class="result-icon">list_alt</mat-icon>
+          {{ dataSource.length }} registro(s)
+        </span>
+
+        <button mat-raised-button
+                *ngIf="filtroPersona && dataSource.length > 0"
+                (click)="exportarPdf()"
+                matTooltip="Exportar SMN FORM 372 en PDF">
+          <mat-icon>picture_as_pdf</mat-icon> Exportar PDF
+        </button>
+
+        <button mat-raised-button color="primary" *ngIf="isAdmin"
+                [disabled]="generando"
+                (click)="generarReporte()"
+                matTooltip="Ejecuta sp_generar_man_hours_control para el período">
+          <mat-icon *ngIf="!generando">sync</mat-icon>
+          <mat-icon *ngIf="generando" class="spin-icon">hourglass_empty</mat-icon>
+          {{ generando ? 'Generando…' : 'Generar Reporte' }}
+        </button>
+
+      </div>
+
+      <div class="gen-msg" *ngIf="mensajeGen"
+           [ngClass]="errorGen ? 'gen-error' : 'gen-ok'">
+        <mat-icon>{{ errorGen ? 'error_outline' : 'check_circle' }}</mat-icon>
+        {{ mensajeGen }}
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Loading ─────────────────────────────────────────────── -->
+  <div *ngIf="loading" class="loading-row">
+    <mat-icon>hourglass_empty</mat-icon> Cargando datos del período…
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ── Panel EASA desplegable: indicadores de fatiga ─────── -->
+    <mat-accordion *ngIf="filtroPersona" class="easa-accordion">
+      <mat-expansion-panel class="easa-expansion mat-elevation-z2">
+
+        <!-- Cabecera siempre visible: persona + estado EASA -->
+        <mat-expansion-panel-header class="easa-exp-header">
+          <mat-panel-title class="easa-panel-title">
+            <div class="persona-avatar-sm">
+              <mat-icon>engineering</mat-icon>
+            </div>
+            <div class="exp-persona-info">
+              <span class="persona-nombre">{{ nombrePersonaSeleccionada }}</span>
+              <span class="persona-meta">DNI: {{ filtroPersona }} &nbsp;·&nbsp; {{ periodoLabel }}</span>
+            </div>
+            <div class="exp-org-info">
+              <div class="exp-org-item">
+                <span class="exp-org-label">GERENCIA / Management</span>
+                <span class="exp-org-value">{{ gerenciaPersona || '—' }}</span>
+              </div>
+              <div class="exp-org-divider"></div>
+              <div class="exp-org-item">
+                <span class="exp-org-label">Departamento / Taller</span>
+                <span class="exp-org-value">{{ tallerPersona || '—' }}</span>
+              </div>
+            </div>
+          </mat-panel-title>
+          <mat-panel-description class="easa-panel-description">
+            <div class="estado-easa-badge" [ngClass]="'estado-' + estadoEasa">
+              <mat-icon>
+                {{ estadoEasa === 'conforme' ? 'verified' : estadoEasa === 'atencion' ? 'warning_amber' : 'gpp_bad' }}
+              </mat-icon>
+              <div>
+                <span class="estado-easa-label">ESTADO EASA</span>
+                <span class="estado-easa-val">
+                  {{ estadoEasa === 'conforme' ? 'CONFORME' : estadoEasa === 'atencion' ? 'ATENCIÓN' : 'NO CONFORME' }}
+                </span>
+              </div>
+            </div>
+            <span class="exp-hint">Indicadores de fatiga EASA Part-145</span>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <!-- Contenido desplegable: 6 indicadores -->
+        <div class="easa-indicators-grid">
+
+          <!-- 1. Horas del mes -->
+          <div class="indicator-card" [ngClass]="'ind-' + nivelHorasMes()">
+            <div class="ind-header">
+              <mat-icon class="ind-icon">schedule</mat-icon>
+              <span class="ind-title">Horas en el Período</span>
+              <span class="ind-badge" [ngClass]="'badge-' + nivelHorasMes()">
+                {{ nivelHorasMes() === 'ok' ? 'Normal' : nivelHorasMes() === 'warn' ? 'Atención' : 'Límite superado' }}
+              </span>
+            </div>
+            <div class="ind-value">
+              {{ horasRealesPeriodo | number:'1.1-1' }}<span class="ind-unit"> h</span>
+            </div>
+            <div class="ind-limit">Límite EASA: {{ EASA.HORAS_MES }} h/mes</div>
+            <div class="ind-bar-wrap">
+              <div class="ind-bar-fill" [ngClass]="'fill-' + nivelHorasMes()"
+                   [style.width.%]="min100(horasRealesPeriodo, EASA.HORAS_MES)"></div>
+            </div>
+            <div class="ind-pct">{{ min100(horasRealesPeriodo, EASA.HORAS_MES) | number:'1.0-0' }}% del límite mensual</div>
+          </div>
+
+          <!-- 2. Turno máximo diario -->
+          <div class="indicator-card" [ngClass]="'ind-' + nivelTurnoMax()">
+            <div class="ind-header">
+              <mat-icon class="ind-icon">timelapse</mat-icon>
+              <span class="ind-title">Turno Máximo Diario</span>
+              <span class="ind-badge" [ngClass]="'badge-' + nivelTurnoMax()">
+                {{ nivelTurnoMax() === 'ok' ? 'Normal' : nivelTurnoMax() === 'warn' ? 'Alerta 12h' : 'Excede 13h' }}
+              </span>
+            </div>
+            <div class="ind-value">
+              {{ turnoMaxDiario | number:'1.1-1' }}<span class="ind-unit"> h</span>
+            </div>
+            <div class="ind-limit">Alerta: {{ EASA.TURNO_ALERTA }}h · Crítico: {{ EASA.TURNO_CRITICO }}h</div>
+            <div class="ind-bar-wrap">
+              <div class="ind-bar-fill" [ngClass]="'fill-' + nivelTurnoMax()"
+                   [style.width.%]="min100(turnoMaxDiario, EASA.TURNO_CRITICO)"></div>
+            </div>
+            <div class="ind-pct">{{ diasTrabajados }} día(s) trabajado(s) en el período</div>
+          </div>
+
+          <!-- 3. Máx. 7 días consecutivos -->
+          <div class="indicator-card" [ngClass]="'ind-' + nivelHoras7Dias()">
+            <div class="ind-header">
+              <mat-icon class="ind-icon">date_range</mat-icon>
+              <span class="ind-title">Máx. Horas en 7 Días</span>
+              <span class="ind-badge" [ngClass]="'badge-' + nivelHoras7Dias()">
+                {{ nivelHoras7Dias() === 'ok' ? 'Normal' : nivelHoras7Dias() === 'warn' ? '≥48h' : '>60h' }}
+              </span>
+            </div>
+            <div class="ind-value">
+              {{ maxHoras7Dias | number:'1.1-1' }}<span class="ind-unit"> h</span>
+            </div>
+            <div class="ind-limit">Prog: {{ EASA.HORAS_7DIAS_PROG }}h · Real máx: {{ EASA.HORAS_7DIAS_REAL }}h</div>
+            <div class="ind-bar-wrap">
+              <div class="ind-bar-fill" [ngClass]="'fill-' + nivelHoras7Dias()"
+                   [style.width.%]="min100(maxHoras7Dias, EASA.HORAS_7DIAS_REAL)"></div>
+            </div>
+            <div class="ind-pct">Ventana móvil de 7 días · Reg. EASA Part-145</div>
+          </div>
+
+          <!-- 4. Días consecutivos trabajados -->
+          <div class="indicator-card" [ngClass]="'ind-' + nivelDiasConsec()">
+            <div class="ind-header">
+              <mat-icon class="ind-icon">view_week</mat-icon>
+              <span class="ind-title">Días Consecutivos</span>
+              <span class="ind-badge" [ngClass]="'badge-' + nivelDiasConsec()">
+                {{ nivelDiasConsec() === 'ok' ? 'Normal' : nivelDiasConsec() === 'warn' ? '≥5 días' : '≥7 días' }}
+              </span>
+            </div>
+            <div class="ind-value">
+              {{ diasConsecutivosMax }}<span class="ind-unit"> días</span>
+            </div>
+            <div class="ind-limit">Alerta: {{ EASA.DIAS_CONSEC_ALERTA }} días · Límite: {{ EASA.DIAS_CONSEC_CRITICO }} días</div>
+            <div class="ind-bar-wrap">
+              <div class="ind-bar-fill" [ngClass]="'fill-' + nivelDiasConsec()"
+                   [style.width.%]="min100(diasConsecutivosMax, EASA.DIAS_CONSEC_CRITICO)"></div>
+            </div>
+            <div class="ind-pct">Máx. racha sin descanso en el período</div>
+          </div>
+
+          <!-- 5. FRI — Fatigue Risk Index -->
+          <div class="indicator-card" [ngClass]="'ind-' + nivelFri()">
+            <div class="ind-header">
+              <mat-icon class="ind-icon">psychology</mat-icon>
+              <span class="ind-title">FRI — Índice de Fatiga</span>
+              <span class="ind-badge" [ngClass]="'badge-' + nivelFri()">
+                {{ friLabel() }}
+              </span>
+            </div>
+            <div class="ind-value">
+              {{ friPeriodo | number:'1.2-2' }}
+            </div>
+            <div class="ind-limit">
+              Normal ≤{{ EASA.FRI_PRECAUCION }} · Precaución ≤{{ EASA.FRI_ALERTA }} · Alerta ≤{{ EASA.FRI_CRITICO }} · Crítico >{{ EASA.FRI_CRITICO }}
+            </div>
+            <div class="ind-bar-wrap">
+              <div class="ind-bar-fill" [ngClass]="'fill-' + nivelFri()"
+                   [style.width.%]="min100(friPeriodo, 1.5)"></div>
+            </div>
+            <div class="ind-pct">H.Reales / (Días × 8h). Ref: EASA FRM</div>
+          </div>
+
+          <!-- 6. Horas programadas vs reales -->
+          <div class="indicator-card ind-ok">
+            <div class="ind-header">
+              <mat-icon class="ind-icon">compare_arrows</mat-icon>
+              <span class="ind-title">Programado vs. Real</span>
+              <span class="ind-badge badge-ok">Resumen</span>
+            </div>
+            <div class="prog-vs-real">
+              <div class="pvr-item">
+                <span class="pvr-val pvr-prog">{{ horasProgramadasPeriodo | number:'1.1-1' }}</span>
+                <span class="pvr-label">h programadas</span>
+              </div>
+              <mat-icon class="pvr-sep">arrow_forward</mat-icon>
+              <div class="pvr-item">
+                <span class="pvr-val pvr-real">{{ horasRealesPeriodo | number:'1.1-1' }}</span>
+                <span class="pvr-label">h reales</span>
+              </div>
+            </div>
+            <div class="ind-limit">
+              Desviación total:
+              <strong [ngClass]="horasRealesPeriodo - horasProgramadasPeriodo > 0 ? 'txt-warn' : 'txt-ok'">
+                {{ (horasRealesPeriodo - horasProgramadasPeriodo) | number:'1.1-1' }} h
+              </strong>
+            </div>
+            <div class="ind-pct">{{ dataSource.length }} tarea(s) en el período</div>
+          </div>
+
+        </div>
+
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <!-- ── Tabla de detalle ───────────────────────────────────── -->
+    <mat-card class="table-card mat-elevation-z2" *ngIf="dataSource.length > 0">
+
+      <div class="table-header-row" *ngIf="filtroPersona">
+        <div class="table-persona-info">
+          <mat-icon>person_pin</mat-icon>
+          <span>{{ nombrePersonaSeleccionada }}</span>
+          <span class="table-persona-meta">· DNI {{ filtroPersona }} · {{ periodoLabel }}</span>
+        </div>
+      </div>
+      <mat-divider *ngIf="filtroPersona"></mat-divider>
+
+      <div class="table-overflow">
+        <mat-table [dataSource]="dataSource" class="mhc-table">
+
+          <!-- N° -->
+          <ng-container matColumnDef="nroFila">
+            <mat-header-cell *matHeaderCellDef class="col-nro">N°</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="col-nro text-center">
+              <span class="nro-badge">{{ r.nroFila }}</span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Fecha -->
+          <ng-container matColumnDef="fechaTarea">
+            <mat-header-cell *matHeaderCellDef>Fecha</mat-header-cell>
+            <mat-cell *matCellDef="let r">
+              <span class="fecha-chip">{{ r.fechaTarea | date:'dd/MM/yy' }}</span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- W.O. -->
+          <ng-container matColumnDef="tareaWo">
+            <mat-header-cell *matHeaderCellDef>W.O. / Tarea</mat-header-cell>
+            <mat-cell *matCellDef="let r">
+              <strong class="wo-text">{{ r.tareaWo || '—' }}</strong>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Descripción -->
+          <ng-container matColumnDef="descripcionTrabajo">
+            <mat-header-cell *matHeaderCellDef>Descripción del Trabajo</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="desc-cell"
+                      [matTooltip]="r.descripcionTrabajo">
+              {{ r.descripcionTrabajo || '—' }}
+            </mat-cell>
+          </ng-container>
+
+          <!-- H. Prog. -->
+          <ng-container matColumnDef="horasProgramadas">
+            <mat-header-cell *matHeaderCellDef class="text-center">H. Prog.</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="text-center">
+              <span class="hrs-badge hrs-prog">{{ r.horasProgramadas | number:'1.1-1' }}</span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Inicio -->
+          <ng-container matColumnDef="horaInicio">
+            <mat-header-cell *matHeaderCellDef class="text-center">Inicio</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="text-center time-text">
+              {{ formatTime(r.horaInicio) }}
+            </mat-cell>
+          </ng-container>
+
+          <!-- Fin -->
+          <ng-container matColumnDef="horaFin">
+            <mat-header-cell *matHeaderCellDef class="text-center">Fin</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="text-center time-text">
+              {{ formatTime(r.horaFin) }}
+            </mat-cell>
+          </ng-container>
+
+          <!-- H. Reales -->
+          <ng-container matColumnDef="horasReales">
+            <mat-header-cell *matHeaderCellDef class="text-center">H. Reales</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="text-center">
+              <span class="hrs-badge hrs-real">{{ r.horasReales | number:'1.1-1' }}</span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Diferencia -->
+          <ng-container matColumnDef="diferenciaHoras">
+            <mat-header-cell *matHeaderCellDef class="text-center">Variación</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="text-center">
+              <span class="dif-badge" [ngClass]="getDifClass(r.diferenciaHoras)">
+                <mat-icon class="dif-icon">
+                  {{ (r.diferenciaHoras || 0) > 0 ? 'arrow_upward' : (r.diferenciaHoras || 0) < 0 ? 'arrow_downward' : 'remove' }}
+                </mat-icon>
+                {{ r.diferenciaHoras | number:'1.1-1' }}
+              </span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Observaciones -->
+          <ng-container matColumnDef="observaciones">
+            <mat-header-cell *matHeaderCellDef>Observaciones</mat-header-cell>
+            <mat-cell *matCellDef="let r" class="obs-cell">
+              {{ r.observaciones || '' }}
+            </mat-cell>
+          </ng-container>
+
+          <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+          <mat-row *matRowDef="let r; columns: displayedColumns;"></mat-row>
+
+        </mat-table>
+      </div>
+
+      <!-- Firma / Footer del formulario -->
+      <div class="form-footer" *ngIf="filtroPersona">
+        <div class="firma-block">
+          <div class="firma-line"></div>
+          <span class="firma-label">Firma del Trabajador / Signature</span>
+        </div>
+        <div class="firma-block">
+          <div class="firma-line"></div>
+          <span class="firma-label">Supervisor MRO / MRO Supervisor</span>
+        </div>
+        <div class="forma-ref">
+          <mat-icon>info_outline</mat-icon>
+          <span>SMN FORM 372 · Ref. EASA Part-145.A.47</span>
+        </div>
+      </div>
+
+    </mat-card>
+
+    <!-- ── Sin datos ──────────────────────────────────────────── -->
+    <div *ngIf="!loading && dataSource.length === 0" class="no-data-row">
+      <mat-icon class="no-data-icon">assignment_late</mat-icon>
+      <p>No hay registros para el período seleccionado.</p>
+      <p class="no-data-hint">
+        Selecciona un período y usa <strong>Generar Reporte</strong> para cargar los datos.
+      </p>
+    </div>
+
+  </ng-container>
+
+</div>

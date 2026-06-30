@@ -29,8 +29,10 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 export class EditHorasHombreComponent {
   id!: number;
   horashombres: HorasHombre = new HorasHombre();
-  submitted = false;
-  loading = false;
+  submitted    = false;
+  loading      = false;
+  errorMessage = '';
+  modoHoras: 'libre' | 'calculado' | 'manual' = 'libre';
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -47,6 +49,7 @@ export class EditHorasHombreComponent {
   this.horashombreService.getHorasHombreById(id).subscribe({
     next: (data) => {
       this.horashombres = data;
+      this.determinarModoInicial();
       this.loading = false;
     },
     error: (error) => {
@@ -56,20 +59,109 @@ export class EditHorasHombreComponent {
   });
 }
   onSubmit(): void {
-    this.horashombreService.updateHorasHombre(this.id, this.horashombres)
-      .subscribe({
-        next: () => {
-          this.router.navigate(['/personal']);
-        },
-        error: (error) => {
-          console.error('Error al actualizar:', error);
-        }
-      });
+    if (this.modoHoras === 'manual') {
+      this.horashombres.horaInicio = null;
+      this.horashombres.horaFin    = null;
+    } else {
+      this.horashombres.horaInicio = this.normalizarHora(this.horashombres.horaInicio);
+      this.horashombres.horaFin    = this.normalizarHora(this.horashombres.horaFin);
+    }
+    // Desviación: H.Programadas - H.Reales → positivo = ahorro, negativo = exceso
+    this.horashombres.desviacionHoras =
+      (Number(this.horashombres.horasProgramadas) || 0) -
+      (Number(this.horashombres.horasReales) || 0);
+
+    this.loading      = true;
+    this.errorMessage = '';
+    this.horashombreService.updateHorasHombre(this.id, this.horashombres).subscribe({
+      next: () => {
+        this.loading = false;
+        this.router.navigate(['/horashombre']);
+      },
+      error: (error) => {
+        this.loading      = false;
+        this.errorMessage = `Error al actualizar: ${error?.status} ${error?.statusText ?? ''} — ${error?.error?.message ?? error?.message ?? 'Sin detalle'}`;
+        console.error('Error actualizando horas hombre:', error);
+      }
+    });
   }
 
-}
-function next(value: Object): void {
-  throw new Error('Function not implemented.');
+  onHorasRealesChange(): void {
+    const val = Number(this.horashombres.horasReales);
+    if (val > 0) {
+      if (this.modoHoras !== 'manual') {
+        this.modoHoras = 'manual';
+        this.horashombres.horaInicio = '08:00';
+        this.horashombres.horaFin    = '18:00';
+      }
+    } else {
+      if (this.modoHoras === 'manual') {
+        this.modoHoras = 'libre';
+        this.horashombres.horaInicio = null;
+        this.horashombres.horaFin    = null;
+      }
+    }
+    this.recalcularDesviacion();
+  }
+
+  onHorasProgramadasChange(): void { this.recalcularDesviacion(); }
+
+  onHoraInicioChange(): void { this.recalcularDesdeHorario(); }
+  onHoraFinChange():    void { this.recalcularDesdeHorario(); }
+
+  get mensajeModoHoras(): string {
+    if (this.modoHoras === 'calculado') return 'Horas calculadas automáticamente desde el horario registrado';
+    if (this.modoHoras === 'manual')    return 'Modo manual activo · el horario muestra valores de referencia';
+    return 'Registra hora inicio y fin para calcular automáticamente, o escribe las horas directamente';
+  }
+
+  private recalcularDesdeHorario(): void {
+    const i = this.horashombres.horaInicio;
+    const f = this.horashombres.horaFin;
+    if (i && f) {
+      const [hI, mI] = i.split(':').map(Number);
+      const [hF, mF] = f.split(':').map(Number);
+      const diff = (hF * 60 + mF) - (hI * 60 + mI);
+      if (diff > 0) {
+        this.horashombres.horasReales = parseFloat((diff / 60).toFixed(2));
+        this.modoHoras = 'calculado';
+      }
+    } else if (!i && !f && this.modoHoras === 'calculado') {
+      this.horashombres.horasReales = 0;
+      this.modoHoras = 'libre';
+    }
+    this.recalcularDesviacion();
+  }
+
+  recalcularDesviacion(): void {
+    this.horashombres.desviacionHoras =
+      (Number(this.horashombres.horasProgramadas) || 0) -
+      (Number(this.horashombres.horasReales) || 0);
+  }
+
+  get desvClass(): string {
+    const d = this.horashombres.desviacionHoras ?? 0;
+    if (d > 0) return 'desv-positivo';
+    if (d < 0) return 'desv-negativo';
+    return 'desv-neutro';
+  }
+
+  private normalizarHora(hora: string | null): string | null {
+    if (!hora) return null;
+    return hora.length === 5 ? hora + ':00' : hora;
+  }
+
+  private determinarModoInicial(): void {
+    if (this.horashombres.horaInicio && this.horashombres.horaFin) {
+      this.modoHoras = 'calculado';
+    } else if (Number(this.horashombres.horasReales) > 0) {
+      this.modoHoras = 'manual';
+      if (!this.horashombres.horaInicio) this.horashombres.horaInicio = '08:00';
+      if (!this.horashombres.horaFin)    this.horashombres.horaFin    = '18:00';
+    } else {
+      this.modoHoras = 'libre';
+    }
+  }
 }
 
 

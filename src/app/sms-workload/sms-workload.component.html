@@ -1,0 +1,360 @@
+<div class="sms-page">
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CABECERA + FILTROS
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="sms-header no-print">
+    <div class="header-brand">
+      <mat-icon class="brand-icon">flight_takeoff</mat-icon>
+      <div>
+        <h1 class="page-title">SMS Workload Summary</h1>
+        <p class="page-subtitle">Safety Management System · Resumen de Carga de Trabajo</p>
+      </div>
+    </div>
+
+    <mat-card class="filters-card mat-elevation-z1">
+      <div class="filters-row">
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Gerencia</mat-label>
+          <mat-select [(ngModel)]="filtroGerencia">
+            <mat-option value="">— Todas —</mat-option>
+            <mat-option *ngFor="let g of gerencias" [value]="g">{{ g }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>business</mat-icon>
+        </mat-form-field>
+
+        <mat-button-toggle-group [(ngModel)]="viewMode" (change)="onViewModeChange()"
+                                  class="view-toggle">
+          <mat-button-toggle value="monthly">
+            <mat-icon>calendar_month</mat-icon> Mensual
+          </mat-button-toggle>
+          <mat-button-toggle value="quarterly">
+            <mat-icon>date_range</mat-icon> Trimestral
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+
+        <mat-form-field appearance="outline" class="filter-field filter-month">
+          <mat-label>{{ viewMode === 'monthly' ? 'Mes' : 'Mes inicio' }}</mat-label>
+          <mat-select [(ngModel)]="filtroInicio">
+            <mat-option *ngFor="let m of meses" [value]="m.value">{{ m.label }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>event</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field filter-month"
+                        *ngIf="viewMode === 'quarterly'">
+          <mat-label>Mes fin</mat-label>
+          <mat-select [(ngModel)]="filtroFin">
+            <mat-option *ngFor="let m of meses" [value]="m.value">{{ m.label }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>event</mat-icon>
+        </mat-form-field>
+
+        <button mat-raised-button class="btn-consultar" (click)="consultar()" [disabled]="loading">
+          <mat-spinner *ngIf="loading" diameter="18" class="btn-spin"></mat-spinner>
+          <mat-icon *ngIf="!loading">search</mat-icon>
+          {{ loading ? 'Cargando...' : 'Consultar' }}
+        </button>
+
+        <button mat-stroked-button class="btn-pdf" (click)="exportarPDF()"
+                [disabled]="!data || loading" matTooltip="Imprimir / Exportar PDF">
+          <mat-icon>picture_as_pdf</mat-icon>
+        </button>
+      </div>
+    </mat-card>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       ESTADO VACÍO
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="empty-state no-print" *ngIf="!data && !loading && !errorMsg">
+    <mat-icon class="empty-icon">analytics</mat-icon>
+    <p class="empty-title">Selecciona gerencia y periodo</p>
+    <p class="empty-sub">El reporte de carga de trabajo aparecerá aquí una vez que ejecutes la consulta.</p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       ERROR
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="error-banner no-print" *ngIf="errorMsg">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMsg }}</span>
+    <button mat-button (click)="consultar()">Reintentar</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       LOADING SKELETON
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="skeleton-wrap no-print" *ngIf="loading">
+    <div class="skeleton-kpi-row">
+      <div class="skeleton-card" *ngFor="let i of [1,2,3,4,5]"></div>
+    </div>
+    <div class="skeleton-badge"></div>
+    <div class="skeleton-table"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CONTENIDO PRINCIPAL
+  ══════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="data && !loading">
+
+    <!-- Encabezado de impresión (visible en print, oculto en pantalla) -->
+    <div class="print-header print-only">
+      <div class="print-logo">✈ SEMANSAC MRO</div>
+      <div class="print-title">SMS Workload Summary</div>
+      <div class="print-meta">{{ data.gerencia }} · {{ data.mesLabel }}</div>
+    </div>
+
+    <!-- Período y última actualización -->
+    <div class="period-bar">
+      <div class="period-left">
+        <mat-icon class="period-icon">calendar_today</mat-icon>
+        <span class="period-label">Período:</span>
+        <strong class="period-value">{{ data.mesLabel }}</strong>
+        <span class="period-sep">·</span>
+        <span class="dept-value">{{ data.gerencia }}</span>
+      </div>
+      <span class="last-updated">
+        <mat-icon style="font-size:0.9rem;width:16px;height:16px;vertical-align:middle">update</mat-icon>
+        {{ data.lastUpdated }}
+      </span>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         KPI CARDS (5 indicadores)
+    ───────────────────────────────────────────────────────────────── -->
+    <div class="kpi-grid">
+
+      <div class="kpi-card kpi-navy" role="region" aria-labelledby="kpi-sched">
+        <div class="kpi-icon-wrap"><mat-icon>schedule</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-label" id="kpi-sched">Total Horas Planificadas</span>
+          <span class="kpi-value">{{ data.scheduledHours | number:'1.1-1' }}</span>
+          <span class="kpi-meta">HH &nbsp;·&nbsp; 100%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card" [ngClass]="'kpi-' + statusClass(data.complianceStatus)"
+           role="region" aria-labelledby="kpi-exec">
+        <div class="kpi-icon-wrap"><mat-icon>task_alt</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-label" id="kpi-exec">Total Horas Ejecutadas</span>
+          <span class="kpi-value">{{ data.executedHours | number:'1.1-1' }}</span>
+          <span class="kpi-meta">HH &nbsp;·&nbsp; {{ data.executedPercent | number:'1.0-0' }}%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-slate" role="region" aria-labelledby="kpi-rem">
+        <div class="kpi-icon-wrap"><mat-icon>hourglass_bottom</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-label" id="kpi-rem">Horas Restantes</span>
+          <span class="kpi-value">{{ data.remainingHours | number:'1.1-1' }}</span>
+          <span class="kpi-meta">HH &nbsp;·&nbsp; {{ data.workloadDeviation | number:'1.1-1' }}% desv.</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-easa" role="region" aria-labelledby="kpi-easa">
+        <div class="kpi-icon-wrap"><mat-icon>verified</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-label" id="kpi-easa">Actividades EASA</span>
+          <span class="kpi-value">{{ data.easaHours | number:'1.1-1' }}</span>
+          <span class="kpi-meta">HH &nbsp;·&nbsp; {{ data.easaPercent | number:'1.0-0' }}%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-slate2" role="region" aria-labelledby="kpi-noeasa">
+        <div class="kpi-icon-wrap"><mat-icon>engineering</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-label" id="kpi-noeasa">Actividades No-EASA</span>
+          <span class="kpi-value">{{ data.nonEasaHours | number:'1.1-1' }}</span>
+          <span class="kpi-meta">HH &nbsp;·&nbsp; {{ data.nonEasaPercent | number:'1.0-0' }}%</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         COMPLIANCE BADGE
+    ───────────────────────────────────────────────────────────────── -->
+    <div class="compliance-badge"
+         [ngClass]="'compliance-' + statusClass(data.complianceStatus)"
+         role="status">
+      <div class="compliance-icon-wrap">
+        <mat-icon class="compliance-icon">{{ complianceIcon }}</mat-icon>
+      </div>
+      <div class="compliance-content">
+        <div class="compliance-status-label">COMPLIANCE STATUS: {{ complianceLabel }}</div>
+        <div class="compliance-msg">{{ data.complianceMessage }}</div>
+        <div class="compliance-threshold">
+          Umbral aceptable EASA: desviación de carga &lt; 25% &nbsp;·&nbsp;
+          Desviación actual: <strong>{{ data.workloadDeviation | number:'1.2-2' }}%</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         GRÁFICO DE BARRAS (CSS)
+    ───────────────────────────────────────────────────────────────── -->
+    <mat-card class="chart-card mat-elevation-z1">
+      <mat-card-header>
+        <mat-card-title class="card-title-navy">
+          <mat-icon>bar_chart</mat-icon> Ejecución por Sección / Cargo
+        </mat-card-title>
+        <mat-card-subtitle>Horas planificadas vs. ejecutadas</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="chart-legend no-print">
+          <span class="leg-item"><span class="leg-dot leg-planned"></span> Planificado (100%)</span>
+          <span class="leg-item"><span class="leg-dot leg-within-limit"></span> Ejecutado – Dentro del límite</span>
+          <span class="leg-item"><span class="leg-dot leg-warning"></span> Ejecutado – Advertencia</span>
+          <span class="leg-item"><span class="leg-dot leg-overload"></span> Ejecutado – Sobrecarga</span>
+        </div>
+
+        <div class="chart-body" *ngIf="data.sections.length > 0; else noSections">
+          <div class="chart-row" *ngFor="let sec of data.sections">
+            <div class="chart-label" [matTooltip]="sec.name">
+              {{ sec.name.length > 30 ? (sec.name | slice:0:28) + '…' : sec.name }}
+            </div>
+            <div class="chart-track-wrap">
+              <div class="chart-track">
+                <div class="bar-executed"
+                     [style.width.%]="min100(sec.executedPercent)"
+                     [ngClass]="'bar-' + statusClass(sec.status)"
+                     [matTooltip]="sec.executedHours + ' HH ejecutadas de ' + sec.scheduledHours + ' HH planificadas'">
+                </div>
+              </div>
+              <div class="chart-values">
+                <span class="chart-pct" [ngClass]="'txt-' + statusClass(sec.status)">
+                  {{ sec.executedPercent | number:'1.0-0' }}%
+                </span>
+                <span class="chart-hh">
+                  {{ sec.executedHours | number:'1.1-1' }} / {{ sec.scheduledHours | number:'1.1-1' }} HH
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-template #noSections>
+          <p class="no-data-msg">Sin secciones para el periodo y gerencia seleccionados.</p>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         TABLA DE SECCIONES
+    ───────────────────────────────────────────────────────────────── -->
+    <mat-card class="table-card mat-elevation-z1">
+      <mat-card-header>
+        <mat-card-title class="card-title-navy">
+          <mat-icon>table_chart</mat-icon> Detalle por Sección / Cargo
+        </mat-card-title>
+
+        <!-- Filtro rápido por estado (solo pantalla) -->
+        <div class="table-filter-row no-print">
+          <mat-button-toggle-group [(ngModel)]="filtroEstado" class="status-toggle">
+            <mat-button-toggle value="">Todos</mat-button-toggle>
+            <mat-button-toggle value="WITHIN_LIMIT" class="tog-ok">✓ Límite</mat-button-toggle>
+            <mat-button-toggle value="WARNING" class="tog-warn">⚠ Advertencia</mat-button-toggle>
+            <mat-button-toggle value="OVERLOAD" class="tog-over">✗ Sobrecarga</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="table-wrap">
+          <table class="workload-table" aria-label="Carga de trabajo por sección">
+            <thead>
+              <tr>
+                <th scope="col" class="th-idx">#</th>
+                <th scope="col" class="th-name sortable" (click)="sortBy('name')"
+                    [attr.aria-sort]="sortField === 'name' ? (sortAsc ? 'ascending' : 'descending') : 'none'">
+                  Sección / Cargo <mat-icon class="sort-icon">{{ sortIcon('name') }}</mat-icon>
+                </th>
+                <th scope="col" class="th-num sortable" (click)="sortBy('scheduledHours')">
+                  Plan. (HH) <mat-icon class="sort-icon">{{ sortIcon('scheduledHours') }}</mat-icon>
+                </th>
+                <th scope="col" class="th-num sortable" (click)="sortBy('executedHours')">
+                  Ejec. (HH) <mat-icon class="sort-icon">{{ sortIcon('executedHours') }}</mat-icon>
+                </th>
+                <th scope="col" class="th-num sortable" (click)="sortBy('remainingHours')">
+                  Rest. (HH) <mat-icon class="sort-icon">{{ sortIcon('remainingHours') }}</mat-icon>
+                </th>
+                <th scope="col" class="th-num sortable" (click)="sortBy('deviation')">
+                  Desv. % <mat-icon class="sort-icon">{{ sortIcon('deviation') }}</mat-icon>
+                </th>
+                <th scope="col" class="th-num">EASA (HH)</th>
+                <th scope="col" class="th-num">No-EASA (HH)</th>
+                <th scope="col" class="th-status">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let sec of seccionesFiltradas; let i = index"
+                  [ngClass]="'row-' + statusClass(sec.status)">
+                <td class="td-idx">{{ i + 1 }}</td>
+                <td class="td-name">{{ sec.name }}</td>
+                <td class="td-num">{{ sec.scheduledHours | number:'1.1-1' }}</td>
+                <td class="td-num">
+                  <div class="exec-cell">
+                    <div class="mini-bar">
+                      <div class="mini-fill" [style.width.%]="min100(sec.executedPercent)"
+                           [ngClass]="'mini-' + statusClass(sec.status)"></div>
+                    </div>
+                    {{ sec.executedHours | number:'1.1-1' }}
+                  </div>
+                </td>
+                <td class="td-num">{{ sec.remainingHours | number:'1.1-1' }}</td>
+                <td class="td-num">
+                  <span class="dev-chip" [ngClass]="'dev-' + statusClass(sec.status)">
+                    {{ sec.deviation | number:'1.1-1' }}%
+                  </span>
+                </td>
+                <td class="td-num td-easa">{{ sec.easaHours | number:'1.1-1' }}</td>
+                <td class="td-num">{{ sec.nonEasaHours | number:'1.1-1' }}</td>
+                <td class="td-status">
+                  <span class="status-chip" [ngClass]="'schip-' + statusClass(sec.status)">
+                    <mat-icon class="chip-icon">{{ statusIcon(sec.status) }}</mat-icon>
+                    {{ statusLabel(sec.status) }}
+                  </span>
+                </td>
+              </tr>
+
+              <!-- Fila de totales -->
+              <tr class="totals-row">
+                <td class="td-idx">—</td>
+                <td class="td-name"><strong>TOTAL GERENCIA</strong></td>
+                <td class="td-num"><strong>{{ data.scheduledHours | number:'1.1-1' }}</strong></td>
+                <td class="td-num"><strong>{{ data.executedHours | number:'1.1-1' }}</strong></td>
+                <td class="td-num"><strong>{{ data.remainingHours | number:'1.1-1' }}</strong></td>
+                <td class="td-num">
+                  <span class="dev-chip" [ngClass]="'dev-' + statusClass(data.complianceStatus)">
+                    {{ data.workloadDeviation | number:'1.1-1' }}%
+                  </span>
+                </td>
+                <td class="td-num td-easa"><strong>{{ data.easaHours | number:'1.1-1' }}</strong></td>
+                <td class="td-num"><strong>{{ data.nonEasaHours | number:'1.1-1' }}</strong></td>
+                <td class="td-status">
+                  <span class="status-chip" [ngClass]="'schip-' + statusClass(data.complianceStatus)">
+                    <mat-icon class="chip-icon">{{ statusIcon(data.complianceStatus) }}</mat-icon>
+                    {{ statusLabel(data.complianceStatus) }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         PIE EASA
+    ───────────────────────────────────────────────────────────────── -->
+    <div class="easa-footer">
+      <span>SEMANSAC MRO · Safety Management System (SMS) · Auditoría EASA Part-145</span>
+      <span>Generado: {{ now | date:'dd/MM/yyyy HH:mm' }}</span>
+    </div>
+
+  </ng-container>
+
+</div>

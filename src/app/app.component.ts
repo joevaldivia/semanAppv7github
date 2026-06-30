@@ -15,6 +15,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { UserService } from './services/user.service';
 import { AuthService } from './services/auth.service';
 import { UserContextService } from './services/user-context.service';
+import { PersonalService } from './personal/personal.service';
+import { catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -42,18 +45,22 @@ export class AppComponent implements OnInit {
   rol = '';
 
   readonly navItems = [
-    { label: 'Inicio',          icon: 'home',        route: '/home' },
-    { label: 'Personal',        icon: 'people',       route: '/personal' },
-    { label: 'Registrar Horas', icon: 'schedule',     route: '/horashombre' },
-    { label: 'Banco de Tareas', icon: 'assignment',   route: '/bancotareas' },
-    { label: 'Resumen Horas',   icon: 'bar_chart',    route: '/resumenhorashombre' },
+    { label: 'Inicio',          icon: 'home',             route: '/home' },
+    { label: 'Personal',        icon: 'people',            route: '/personal' },
+    { label: 'Registrar Horas', icon: 'schedule',          route: '/horashombre' },
+    { label: 'Banco de Tareas', icon: 'assignment',        route: '/bancotareas' },
+    { label: 'Trabajos MRO',    icon: 'flight_takeoff',    route: '/trabajosmro' },
+    { label: 'Resumen Horas',   icon: 'bar_chart',         route: '/resumenhorashombre' },
+    { label: 'Usuarios',        icon: 'manage_accounts',   route: '/usuarios' },
+    { label: 'Organización',    icon: 'account_tree',      route: '/organizacion' },
   ];
 
   constructor(
     private router: Router,
     private userService: UserService,
     private authService: AuthService,
-    private userContextService: UserContextService
+    private userContextService: UserContextService,
+    private personalService: PersonalService
   ) {}
 
   ngOnInit(): void {
@@ -67,6 +74,16 @@ export class AppComponent implements OnInit {
     this.userService.currentUser$.subscribe(user => {
       this.nombreCompleto = user ? `${user.nombre} ${user.apellido}` : '';
       this.rol = user?.rol ?? '';
+
+      // Resolver la gerencia del gerente una sola vez al detectar el login
+      if (user?.rol === 'gerente' && !this.authService.getGerenteGerencia()) {
+        this.personalService.getPersonalList()
+          .pipe(catchError(() => of([])))
+          .subscribe((personal: any[]) => {
+            const p = personal.find((x: any) => x.dni === user.dni);
+            if (p?.gerencia) this.authService.setGerenteGerencia(p.gerencia);
+          });
+      }
     });
   }
 

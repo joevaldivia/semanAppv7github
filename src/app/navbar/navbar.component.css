@@ -1,3 +1,11 @@
+/* Enlace admin — resaltado sutil */
+.nav-link-admin { color: #8E0000 !important; font-weight: 600; }
+.nav-link-admin:hover { color: #c62828 !important; }
+
+/* Enlace SMS Workload — azul EASA */
+.nav-link-sms { color: #1e3a5f !important; font-weight: 600; }
+.nav-link-sms:hover { color: #2563eb !important; }
+
 /* Estilos base tipo GitHub */
 :root {
   --github-bg: #ffffff;

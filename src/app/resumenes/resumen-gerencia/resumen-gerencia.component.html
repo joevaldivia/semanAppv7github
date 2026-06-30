@@ -1,0 +1,351 @@
+<div class="page-container">
+
+  <!-- ── Encabezado ──────────────────────────────────────────── -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">analytics</mat-icon>
+          <div>
+            <h1 class="page-title">Control de Horas Hombre — Gerencias</h1>
+            <p class="page-subtitle">Resumen consolidado por unidad de trabajo y período</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button mat-icon-button matTooltip="Recargar datos" (click)="reloadData()">
+            <mat-icon>refresh</mat-icon>
+          </button>
+          <button mat-stroked-button color="warn" *ngIf="isAdmin"
+                  (click)="mostrarRecalc = !mostrarRecalc"
+                  matTooltip="Recalcular toda la tabla de resumen">
+            <mat-icon>calculate</mat-icon> Recalcular Resumen
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Panel recalcular (solo admin) ──────────────────────── -->
+  <mat-card class="recalc-card mat-elevation-z2" *ngIf="isAdmin && mostrarRecalc">
+    <mat-card-content class="recalc-content">
+
+      <div class="recalc-header">
+        <mat-icon class="recalc-icon">calculate</mat-icon>
+        <div>
+          <span class="recalc-titulo">Recalcular Resumen de Horas Hombre</span>
+          <span class="recalc-sub">
+            Ejecuta <code>sp_backfill_resumen</code> desde el mes seleccionado hasta hoy.
+            Actualiza todos los cargos activos. Operación idempotente — no duplica datos.
+          </span>
+        </div>
+      </div>
+
+      <div class="recalc-form-row">
+        <span class="recalc-form-label">Calcular desde:</span>
+
+        <mat-form-field appearance="outline" class="recalc-field">
+          <mat-label>Mes inicio</mat-label>
+          <mat-select [(ngModel)]="recalcMes">
+            <mat-option *ngFor="let m of mesesRecalc" [value]="m.val">{{ m.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="recalc-field-anio">
+          <mat-label>Año inicio</mat-label>
+          <mat-select [(ngModel)]="recalcAnio">
+            <mat-option *ngFor="let a of aniosRecalc" [value]="a">{{ a }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <span class="recalc-hasta">hasta el mes actual</span>
+
+        <button mat-raised-button color="primary"
+                [disabled]="recalculando"
+                (click)="ejecutarRecalculo()">
+          <mat-icon *ngIf="!recalculando">play_arrow</mat-icon>
+          <mat-icon *ngIf="recalculando" class="spin-icon">hourglass_empty</mat-icon>
+          {{ recalculando ? 'Procesando…' : 'Ejecutar' }}
+        </button>
+
+        <button mat-stroked-button (click)="mostrarRecalc = false; recalcMensaje = ''">
+          Cancelar
+        </button>
+      </div>
+
+      <div class="recalc-mensaje" *ngIf="recalcMensaje"
+           [ngClass]="recalcError ? 'recalc-error' : 'recalc-ok'">
+        <mat-icon>{{ recalcError ? 'error_outline' : 'check_circle' }}</mat-icon>
+        {{ recalcMensaje }}
+      </div>
+
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Banner de alcance (no-admin) ──────────────────────── -->
+  <div class="user-scope-banner" *ngIf="!isAdmin && userUnidad">
+    <mat-icon>account_circle</mat-icon>
+    <span>Vista de solo lectura — Unidad de trabajo: <strong>{{ userUnidad }}</strong></span>
+  </div>
+  <div class="user-scope-warn" *ngIf="!isAdmin && !userUnidad">
+    <mat-icon>warning_amber</mat-icon>
+    <span>No se pudo identificar tu unidad de trabajo. Contacta al administrador.</span>
+  </div>
+
+  <!-- ── Loading ─────────────────────────────────────────────── -->
+  <div *ngIf="loading" class="loading-row">
+    <mat-icon>hourglass_empty</mat-icon> Cargando datos…
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ── Filtros ────────────────────────────────────────────── -->
+    <mat-card class="filter-card mat-elevation-z1">
+      <mat-card-content class="filter-content">
+        <div class="filter-row">
+          <mat-icon class="filter-icon">filter_list</mat-icon>
+          <span class="filter-label">Filtros</span>
+
+          <mat-form-field appearance="outline" class="filter-field-gerencia" *ngIf="isAdmin">
+            <mat-label>Gerencia</mat-label>
+            <mat-icon matPrefix class="filter-prefix-icon">account_tree</mat-icon>
+            <mat-select [(ngModel)]="filtroGerencia" (ngModelChange)="applyFilter()">
+              <mat-option value="">— Todas —</mat-option>
+              <mat-option *ngFor="let g of gerenciaOptions" [value]="g">{{ g }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field-anio">
+            <mat-label>Año</mat-label>
+            <mat-select [(ngModel)]="filtroAnio" (ngModelChange)="onAnioChange()">
+              <mat-option value="">— Todos —</mat-option>
+              <mat-option *ngFor="let a of anioOptions" [value]="a">{{ a }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field-mes">
+            <mat-label>Mes</mat-label>
+            <mat-select [(ngModel)]="filtroMes" (ngModelChange)="applyFilter()">
+              <mat-option value="">— Todos —</mat-option>
+              <mat-option *ngFor="let m of mesOptions" [value]="m">{{ getNombreMes(m) }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <span class="result-badge">
+            <mat-icon class="result-icon">list</mat-icon>
+            {{ dataSource.length }} registro(s)
+          </span>
+
+          <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilter()">
+            <mat-icon>clear</mat-icon> Limpiar
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- ── KPIs ───────────────────────────────────────────────── -->
+    <div class="kpi-row">
+
+      <div class="kpi-card kpi-indigo">
+        <div class="kpi-icon-wrap"><mat-icon>domain</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ totalUnidades }}</span>
+          <span class="kpi-label">Unidades</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-teal">
+        <div class="kpi-icon-wrap"><mat-icon>event_available</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ totalHrsDisponible | number:'1.0-0' }}</span>
+          <span class="kpi-label">Horas Disponibles</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-icon-wrap"><mat-icon>timer</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ totalHrsReal | number:'1.0-0' }}</span>
+          <span class="kpi-label">Horas Reales</span>
+        </div>
+      </div>
+
+      <div class="kpi-card" [ngClass]="'kpi-' + nivelOcupGlobal">
+        <div class="kpi-icon-wrap"><mat-icon>speed</mat-icon></div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ pctOcupGlobal | number:'1.0-0' }}%</span>
+          <span class="kpi-label">Ocupación Global</span>
+        </div>
+        <div class="kpi-nivel-badge">
+          <mat-icon class="kpi-nivel-icon">
+            {{ nivelOcupGlobal === 'ok' ? 'check_circle' : nivelOcupGlobal === 'warn' ? 'warning_amber' : nivelOcupGlobal === 'critical' ? 'error' : 'info' }}
+          </mat-icon>
+          {{ nivelOcupGlobal === 'ok' ? 'Normal' : nivelOcupGlobal === 'warn' ? 'Alta carga' : nivelOcupGlobal === 'critical' ? 'Sobrecargado' : 'Subutilizado' }}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Tabla ──────────────────────────────────────────────── -->
+    <mat-card class="table-card mat-elevation-z2">
+      <div class="table-overflow">
+
+        <mat-table [dataSource]="dataSource" class="gerencia-table">
+
+          <!-- Gerencia -->
+          <ng-container matColumnDef="gerencia">
+            <mat-header-cell *matHeaderCellDef>Gerencia</mat-header-cell>
+            <mat-cell *matCellDef="let row">
+              <span class="gerencia-chip">{{ row.gerencia }}</span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Unidad / Cargo -->
+          <ng-container matColumnDef="unidadTrabajo">
+            <mat-header-cell *matHeaderCellDef>Unidad / Cargo</mat-header-cell>
+            <mat-cell *matCellDef="let row">
+              <strong class="unidad-text">{{ row.unidadTrabajo }}</strong>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Período -->
+          <ng-container matColumnDef="periodo">
+            <mat-header-cell *matHeaderCellDef>Período</mat-header-cell>
+            <mat-cell *matCellDef="let row">
+              <span class="periodo-chip">{{ getNombreMes(row.mes) }} {{ row.anio }}</span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- # Personas -->
+          <ng-container matColumnDef="numPersonas">
+            <mat-header-cell *matHeaderCellDef>Pers.</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="text-center">
+              <span class="num-badge num-neutral personas-badge"
+                    [matTooltip]="getPersonasTooltip(row)"
+                    matTooltipClass="personas-tooltip"
+                    matTooltipPosition="right"
+                    matTooltipShowDelay="200">
+                {{ row.numPersonas }}
+                <mat-icon class="personas-icon">people</mat-icon>
+              </span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- H. Disponibles -->
+          <ng-container matColumnDef="hrsDisponible">
+            <mat-header-cell *matHeaderCellDef>H. Disp.</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="text-center hrs-text">
+              {{ row.hrsDisponible | number:'1.0-0' }}
+            </mat-cell>
+          </ng-container>
+
+          <!-- H. Estimadas -->
+          <ng-container matColumnDef="hrsEstimadas">
+            <mat-header-cell *matHeaderCellDef>H. Estim.</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="text-center">
+              <span class="num-badge num-neutral trabajos-badge"
+                    [matTooltip]="getTrabajosTooltip(row)"
+                    matTooltipClass="trabajos-tooltip"
+                    matTooltipPosition="right"
+                    matTooltipShowDelay="200"
+                    (click)="verDetalleTrabajos(row)"
+                    style="cursor:pointer">
+                {{ row.hrsEstimadas | number:'1.0-0' }}
+                <mat-icon class="trabajos-icon">assignment</mat-icon>
+              </span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- H. Reales -->
+          <ng-container matColumnDef="hrsReal">
+            <mat-header-cell *matHeaderCellDef>H. Reales</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="text-center">
+              <span class="num-badge" [ngClass]="getHrsRealClass(row.hrsReal, row.hrsEstimadas)">
+                {{ row.hrsReal | number:'1.0-0' }}
+              </span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- % Ocupación -->
+          <ng-container matColumnDef="pctOcupacion">
+            <mat-header-cell *matHeaderCellDef>% Ocupación</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="ocupacion-cell">
+              <div class="ocup-wrap">
+                <div class="ocup-barra-bg">
+                  <div class="ocup-barra-fill"
+                       [ngClass]="'fill-' + getPctNivel(row.pctOcupacion)"
+                       [style.width.%]="min100(row.pctOcupacion)">
+                  </div>
+                </div>
+                <span class="ocup-pct" [ngClass]="'txt-' + getPctNivel(row.pctOcupacion)">
+                  {{ row.pctOcupacion | number:'1.0-0' }}%
+                </span>
+              </div>
+            </mat-cell>
+          </ng-container>
+
+          <!-- % Desviación -->
+          <ng-container matColumnDef="pctDesviacion">
+            <mat-header-cell *matHeaderCellDef>% Desviación</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="text-center">
+              <span class="num-badge" [ngClass]="getDesvClass(row.pctDesviacion)">
+                {{ row.pctDesviacion | number:'1.0-0' }}%
+              </span>
+            </mat-cell>
+          </ng-container>
+
+          <!-- Actualizado -->
+          <ng-container matColumnDef="fechaActualiza">
+            <mat-header-cell *matHeaderCellDef>Actualizado</mat-header-cell>
+            <mat-cell *matCellDef="let row" class="fecha-cell">
+              {{ row.fechaActualiza | date:'dd/MM/yy HH:mm' }}
+            </mat-cell>
+          </ng-container>
+
+          <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+          <mat-row *matRowDef="let row; columns: displayedColumns;"
+                   [ngClass]="'row-' + getPctNivel(row.pctOcupacion)">
+          </mat-row>
+
+        </mat-table>
+
+        <div *ngIf="dataSource.length === 0" class="no-data-row">
+          <mat-icon class="no-data-icon">analytics</mat-icon>
+          <p>{{ filtroActivo ? 'Sin resultados para los filtros aplicados' : 'No hay registros disponibles' }}</p>
+        </div>
+
+      </div>
+    </mat-card>
+
+    <!-- ── Leyenda días hábiles ──────────────────────────────── -->
+    <mat-card class="leyenda-card mat-elevation-z1" *ngIf="periodosConDias.length > 0">
+      <mat-card-content class="leyenda-content">
+
+        <div class="leyenda-header">
+          <mat-icon class="leyenda-icon">info_outline</mat-icon>
+          <span class="leyenda-titulo">Base de cálculo — Días hábiles considerados (Lunes a Sábado)</span>
+          <span class="leyenda-formula">H. Disponibles = N° Personas × Días hábiles × 8 h/día</span>
+        </div>
+
+        <div class="leyenda-chips-row">
+          <div class="leyenda-chip" *ngFor="let p of periodosConDias">
+            <span class="leyenda-periodo">{{ p.label }}</span>
+            <div class="leyenda-detalle">
+              <span class="leyenda-dias">
+                <mat-icon class="leyenda-mini-icon">calendar_today</mat-icon>
+                {{ p.dias }} días hábiles
+              </span>
+              <span class="leyenda-sep">·</span>
+              <span class="leyenda-hrs">
+                <mat-icon class="leyenda-mini-icon">schedule</mat-icon>
+                {{ p.hrsPorPersona }} h/persona
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </mat-card-content>
+    </mat-card>
+
+  </ng-container>
+
+</div>

@@ -15,10 +15,44 @@
     </mat-card-content>
   </mat-card>
 
+  <!-- ── Filtros ─────────────────────────────────────────────── -->
+  <mat-card class="filter-card mat-elevation-z1">
+    <mat-card-content class="filter-content">
+      <div class="filter-row">
+        <mat-icon class="filter-icon">filter_list</mat-icon>
+        <span class="filter-label">Filtros</span>
+
+        <!-- Workshop GMC — siempre visible -->
+        <mat-form-field appearance="outline" class="filter-field-workshop">
+          <mat-label>Workshop</mat-label>
+          <mat-icon matPrefix class="filter-prefix-icon">build</mat-icon>
+          <mat-select [(ngModel)]="filtroWorkshop" (ngModelChange)="applyFilter()">
+            <mat-option value="">— Todos —</mat-option>
+            <mat-option *ngFor="let w of workshopOptions" [value]="w">{{ w }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <span class="result-badge">
+          <mat-icon class="result-icon">list</mat-icon>
+          {{ dataSource.length }} registro(s)
+        </span>
+
+        <button mat-stroked-button color="warn" *ngIf="filtroActivo" (click)="clearFilter()">
+          <mat-icon>clear</mat-icon> Limpiar
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Loading ─────────────────────────────────────────────── -->
+  <div *ngIf="loading" class="loading-row">
+    <mat-icon>hourglass_empty</mat-icon> Cargando datos…
+  </div>
+
   <!-- Tabla principal -->
-  <mat-card class="table-card mat-elevation-z2">
+  <mat-card class="table-card mat-elevation-z2" *ngIf="!loading">
     <div class="table-overflow">
-      <table mat-table [dataSource]="bancotareas" class="full-width-table">
+      <table mat-table [dataSource]="dataSource" class="full-width-table">
 
         <!-- Código / Work Order -->
         <ng-container matColumnDef="codigo">

@@ -12,58 +12,93 @@
 
     <mat-card-content class="login-body">
 
-      <p class="login-instruction">Ingrese sus credenciales para continuar</p>
+      <!-- ── PASO 1: Formulario de credenciales ── -->
+      <ng-container *ngIf="!showCargoSelector">
 
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <p class="login-instruction">Ingrese sus credenciales para continuar</p>
 
-        <!-- Usuario -->
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Usuario</mat-label>
-          <input matInput formControlName="username" placeholder="Ingrese su usuario" autocomplete="username">
-          <mat-icon matSuffix>person</mat-icon>
-          <mat-error *ngIf="username?.errors?.['required']">El usuario es requerido</mat-error>
-          <mat-error *ngIf="username?.errors?.['minlength']">Mínimo 3 caracteres</mat-error>
-        </mat-form-field>
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
 
-        <!-- Contraseña -->
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Contraseña</mat-label>
-          <input matInput
-                 [type]="showPassword ? 'text' : 'password'"
-                 formControlName="password"
-                 placeholder="Ingrese su contraseña"
-                 autocomplete="current-password">
-          <button mat-icon-button matSuffix type="button"
-                  (click)="togglePasswordVisibility()"
-                  [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Ver contraseña'">
-            <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          <!-- Usuario -->
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Usuario</mat-label>
+            <input matInput formControlName="username" placeholder="Ingrese su usuario" autocomplete="username">
+            <mat-icon matSuffix>person</mat-icon>
+            <mat-error *ngIf="username?.errors?.['required']">El usuario es requerido</mat-error>
+            <mat-error *ngIf="username?.errors?.['minlength']">Mínimo 3 caracteres</mat-error>
+          </mat-form-field>
+
+          <!-- Contraseña -->
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Contraseña</mat-label>
+            <input matInput
+                   [type]="showPassword ? 'text' : 'password'"
+                   formControlName="password"
+                   placeholder="Ingrese su contraseña"
+                   autocomplete="current-password">
+            <button mat-icon-button matSuffix type="button"
+                    (click)="togglePasswordVisibility()"
+                    [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Ver contraseña'">
+              <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            <mat-error *ngIf="password?.errors?.['required']">La contraseña es requerida</mat-error>
+            <mat-error *ngIf="password?.errors?.['minlength']">Mínimo 6 caracteres</mat-error>
+          </mat-form-field>
+
+          <!-- Recordarme -->
+          <div class="form-options">
+            <mat-checkbox formControlName="rememberMe" color="primary">
+              Recordarme
+            </mat-checkbox>
+          </div>
+
+          <!-- Error de autenticación -->
+          <div class="error-banner" *ngIf="errorMessage">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <!-- Botón de ingreso -->
+          <button mat-raised-button color="primary" type="submit"
+                  class="login-btn" [disabled]="loginForm.invalid || isLoading">
+            <mat-spinner *ngIf="isLoading" diameter="20" class="btn-spinner"></mat-spinner>
+            <mat-icon *ngIf="!isLoading">login</mat-icon>
+            {{ isLoading ? 'Verificando...' : 'Iniciar Sesión' }}
           </button>
-          <mat-error *ngIf="password?.errors?.['required']">La contraseña es requerida</mat-error>
-          <mat-error *ngIf="password?.errors?.['minlength']">Mínimo 6 caracteres</mat-error>
+
+        </form>
+
+      </ng-container>
+
+      <!-- ── PASO 2: Selección de cargo / función ── -->
+      <ng-container *ngIf="showCargoSelector">
+
+        <div class="cargo-step-icon-wrap">
+          <mat-icon class="cargo-step-icon">work_outline</mat-icon>
+        </div>
+
+        <p class="cargo-step-title">Seleccione su función</p>
+        <p class="cargo-step-hint">
+          Su cuenta tiene más de un cargo asignado.<br>
+          Elija la función con la que trabajará en esta sesión.
+        </p>
+
+        <mat-form-field appearance="outline" class="full-width cargo-select-field">
+          <mat-label>Cargo / Función</mat-label>
+          <mat-select [(value)]="selectedCargo">
+            <mat-option *ngFor="let op of cargoOptions" [value]="op">{{ op }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>badge</mat-icon>
         </mat-form-field>
 
-        <!-- Recordarme -->
-        <div class="form-options">
-          <mat-checkbox formControlName="rememberMe" color="primary">
-            Recordarme
-          </mat-checkbox>
-        </div>
-
-        <!-- Error de autenticación -->
-        <div class="error-banner" *ngIf="errorMessage">
-          <mat-icon>error_outline</mat-icon>
-          <span>{{ errorMessage }}</span>
-        </div>
-
-        <!-- Botón de ingreso -->
-        <button mat-raised-button color="primary" type="submit"
-                class="login-btn" [disabled]="loginForm.invalid || isLoading">
-          <mat-spinner *ngIf="isLoading" diameter="20" class="btn-spinner"></mat-spinner>
-          <mat-icon *ngIf="!isLoading">login</mat-icon>
-          {{ isLoading ? 'Verificando...' : 'Iniciar Sesión' }}
+        <button mat-raised-button color="primary" class="login-btn"
+                (click)="confirmarCargo()" [disabled]="!selectedCargo">
+          <mat-icon>check_circle</mat-icon>
+          Continuar
         </button>
 
-      </form>
+      </ng-container>
+
     </mat-card-content>
 
     <!-- Pie de la card -->

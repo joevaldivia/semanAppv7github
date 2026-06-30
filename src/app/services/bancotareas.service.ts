@@ -8,8 +8,8 @@ import { HorasHombre } from '../models/horashombre';
   providedIn: 'root'
 })
 export class BancotareasService {
- private apiUrl = 'http://localhost:8080/api/v1/banco-tareas';
- private apiUrlbyId = 'http://localhost:8080';
+ private apiUrl = '/api/v1/banco-tareas';
+ private apiUrlbyId = '/api/v1';
   constructor(private http: HttpClient) { }
 
   getBancoTareas(id: number): Observable<Object> {

@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 })
 export class WorkOrderService {
 
-  private apiUrl = 'http://localhost:8080/api/work-orders';
+  private apiUrl = '/api/work-orders';
 
   constructor(private http: HttpClient) { }
 

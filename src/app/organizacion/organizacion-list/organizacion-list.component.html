@@ -1,0 +1,336 @@
+<div class="page-container">
+
+  <!-- ── Encabezado ──────────────────────────────────────── -->
+  <mat-card class="page-header-card mat-elevation-z2">
+    <mat-card-content>
+      <div class="page-header">
+        <div class="page-header-info">
+          <mat-icon class="page-icon">account_tree</mat-icon>
+          <div>
+            <h1 class="page-title">Organización SEMANSAC</h1>
+            <p class="page-subtitle">Estructura de gerencias y secciones de la estación reparadora</p>
+          </div>
+        </div>
+        <button mat-raised-button color="primary" (click)="abrirNuevaGerencia()">
+          <mat-icon>add_business</mat-icon> Nueva Gerencia
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Banner de error ─────────────────────────────────── -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button mat-icon-button (click)="errorMessage = ''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- ── Formulario inline de Gerencia ───────────────────── -->
+  <mat-card class="form-card mat-elevation-z3" *ngIf="showGerenciaForm">
+    <mat-card-content>
+      <div class="form-header">
+        <mat-icon class="form-icon">{{ editingGerenciaId ? 'edit' : 'add_business' }}</mat-icon>
+        <h2 class="form-title">{{ editingGerenciaId ? 'Editar Gerencia' : 'Nueva Gerencia' }}</h2>
+      </div>
+      <mat-divider style="margin-bottom:16px"></mat-divider>
+
+      <div class="form-grid-2">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Código Gerencia *</mat-label>
+          <input matInput [(ngModel)]="gerenciaForm.codigoGerencia"
+                 placeholder="Ej: GM, GO, GC" maxlength="10">
+          <mat-icon matSuffix>tag</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre Gerencia *</mat-label>
+          <input matInput [(ngModel)]="gerenciaForm.nombreGerencia"
+                 placeholder="Nombre completo de la gerencia">
+          <mat-icon matSuffix>business</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Responsable</mat-label>
+          <input matInput [(ngModel)]="gerenciaForm.responsable"
+                 placeholder="Nombre del gerente">
+          <mat-icon matSuffix>person</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email de Contacto</mat-label>
+          <input matInput type="email" [(ngModel)]="gerenciaForm.emailContacto"
+                 placeholder="correo@semansac.mil">
+          <mat-icon matSuffix>email</mat-icon>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Código Work Order</mat-label>
+        <input matInput [(ngModel)]="gerenciaForm.codigoWo"
+               placeholder="Ej: 2120-SGDL-2026" maxlength="20">
+        <mat-icon matSuffix>tag</mat-icon>
+        <mat-hint>WO que se pre-llena al registrar horas para esta gerencia</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width desc-field">
+        <mat-label>Descripción / Alcance</mat-label>
+        <textarea matInput [(ngModel)]="gerenciaForm.descripcion"
+                  rows="2" placeholder="Misión y alcance del área"></textarea>
+      </mat-form-field>
+
+      <div class="estado-row">
+        <mat-icon class="estado-icon">toggle_on</mat-icon>
+        <span class="estado-label">Estado:</span>
+        <mat-form-field appearance="outline" class="estado-field">
+          <mat-select [(ngModel)]="gerenciaForm.activo">
+            <mat-option [value]="true">Activa</mat-option>
+            <mat-option [value]="false">Inactiva</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <mat-divider style="margin: 12px 0"></mat-divider>
+      <div class="form-actions">
+        <button mat-stroked-button color="warn" (click)="cancelarGerencia()">
+          <mat-icon>cancel</mat-icon> Cancelar
+        </button>
+        <button mat-raised-button color="primary" (click)="guardarGerencia()" [disabled]="saving">
+          <mat-spinner *ngIf="saving" diameter="18" class="btn-spinner"></mat-spinner>
+          <mat-icon *ngIf="!saving">save</mat-icon>
+          {{ saving ? 'Guardando...' : 'Guardar Gerencia' }}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ── Loading ──────────────────────────────────────────── -->
+  <div *ngIf="loading" class="loading-row">
+    <mat-icon>hourglass_empty</mat-icon> Cargando organización…
+  </div>
+
+  <!-- ── Accordion de Gerencias ───────────────────────────── -->
+  <mat-accordion *ngIf="!loading" multi class="gerencias-accordion">
+
+    <mat-expansion-panel
+      *ngFor="let g of gerencias"
+      class="gerencia-panel mat-elevation-z2">
+
+      <!-- ── Cabecera del panel ─────────────────────────── -->
+      <mat-expansion-panel-header>
+        <mat-panel-title class="panel-title">
+          <span class="gerencia-code">{{ g.codigoGerencia }}</span>
+          <span class="gerencia-name">{{ g.nombreGerencia }}</span>
+        </mat-panel-title>
+        <mat-panel-description class="panel-desc">
+          <span class="responsable-chip" *ngIf="g.responsable">
+            <mat-icon class="chip-icon">person</mat-icon>{{ g.responsable }}
+          </span>
+          <span class="status-chip" [ngClass]="g.activo ? 'chip-active' : 'chip-inactive'">
+            {{ g.activo ? 'Activa' : 'Inactiva' }}
+          </span>
+          <span class="count-chip">
+            <mat-icon class="chip-icon">layers</mat-icon>
+            {{ getSecciones(g.id!).length }} sección(es)
+          </span>
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+
+      <!-- ── Cuerpo del panel ───────────────────────────── -->
+      <div class="panel-body">
+
+        <!-- Detalle de la gerencia -->
+        <div class="gerencia-detail" *ngIf="g.descripcion || g.emailContacto">
+          <div class="detail-item" *ngIf="g.descripcion">
+            <mat-icon class="detail-icon">info_outline</mat-icon>
+            <span>{{ g.descripcion }}</span>
+          </div>
+          <div class="detail-item" *ngIf="g.emailContacto">
+            <mat-icon class="detail-icon">email</mat-icon>
+            <span>{{ g.emailContacto }}</span>
+          </div>
+        </div>
+
+        <!-- Botones de gerencia -->
+        <div class="panel-actions">
+          <button mat-stroked-button color="primary" (click)="abrirEditarGerencia(g)">
+            <mat-icon>edit</mat-icon> Editar Gerencia
+          </button>
+          <button mat-stroked-button color="warn" (click)="eliminarGerencia(g.id!)">
+            <mat-icon>delete</mat-icon> Eliminar
+          </button>
+        </div>
+
+        <mat-divider style="margin: 16px 0 12px"></mat-divider>
+
+        <!-- ── Secciones ────────────────────────────────── -->
+        <div class="secciones-header">
+          <h3 class="secciones-title">
+            <mat-icon>layers</mat-icon> Secciones
+          </h3>
+          <button mat-raised-button color="primary"
+                  (click)="abrirNuevaSeccion(g.id!)">
+            <mat-icon>add</mat-icon> Nueva Sección / Taller
+          </button>
+        </div>
+
+        <!-- Formulario inline de Sección -->
+        <mat-card class="seccion-form-card mat-elevation-z1"
+                  *ngIf="showSeccionFormForGerencia === g.id">
+          <mat-card-content>
+            <div class="form-header">
+              <mat-icon class="form-icon seccion-form-icon">
+                {{ editingSeccionId ? 'edit' : 'add' }}
+              </mat-icon>
+              <h3 class="form-title">
+                {{ editingSeccionId ? 'Editar Sección' : 'Nueva Sección' }}
+              </h3>
+            </div>
+
+            <div class="form-grid-2">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Código Sección *</mat-label>
+                <input matInput [(ngModel)]="seccionForm.codigoSeccion"
+                       placeholder="Ej: SM, SAV, SE" maxlength="15">
+                <mat-icon matSuffix>tag</mat-icon>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Nombre Sección / Taller *</mat-label>
+                <input matInput [(ngModel)]="seccionForm.nombreSeccion"
+                       placeholder="Nombre completo de la sección">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Responsable</mat-label>
+                <input matInput [(ngModel)]="seccionForm.responsable"
+                       placeholder="Jefe de sección">
+                <mat-icon matSuffix>person</mat-icon>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Workshop</mat-label>
+                <input matInput [(ngModel)]="seccionForm.workshop"
+                       placeholder="Vincula con personal_mro">
+                <mat-icon matSuffix>business</mat-icon>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Capacidad Máxima (técnicos)</mat-label>
+                <input matInput type="number" [(ngModel)]="seccionForm.capacidadMaxima" min="1">
+                <mat-icon matSuffix>group</mat-icon>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Estado</mat-label>
+                <mat-select [(ngModel)]="seccionForm.activo">
+                  <mat-option [value]="true">Activa</mat-option>
+                  <mat-option [value]="false">Inactiva</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-form-field appearance="outline" class="full-width desc-field">
+              <mat-label>Descripción / Especialidad técnica</mat-label>
+              <textarea matInput [(ngModel)]="seccionForm.descripcion"
+                        rows="2" placeholder="Ej: Reparación y overhaul de motores"></textarea>
+            </mat-form-field>
+
+            <div class="form-actions">
+              <button mat-stroked-button color="warn" (click)="cancelarSeccion()">
+                <mat-icon>cancel</mat-icon> Cancelar
+              </button>
+              <button mat-raised-button color="primary"
+                      (click)="guardarSeccion()" [disabled]="saving">
+                <mat-spinner *ngIf="saving" diameter="18" class="btn-spinner"></mat-spinner>
+                <mat-icon *ngIf="!saving">save</mat-icon>
+                {{ saving ? 'Guardando...' : 'Guardar Sección' }}
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Tabla de secciones -->
+        <div class="table-overflow" *ngIf="getSecciones(g.id!).length > 0">
+          <mat-table [dataSource]="getSecciones(g.id!)" class="secciones-table">
+
+            <ng-container matColumnDef="codigo">
+              <mat-header-cell *matHeaderCellDef>Código</mat-header-cell>
+              <mat-cell *matCellDef="let s">
+                <span class="code-badge">{{ s.codigoSeccion }}</span>
+              </mat-cell>
+            </ng-container>
+
+            <ng-container matColumnDef="nombre">
+              <mat-header-cell *matHeaderCellDef>Nombre</mat-header-cell>
+              <mat-cell *matCellDef="let s"
+                        [matTooltip]="s.descripcion || ''"
+                        matTooltipPosition="above">
+                <strong>{{ s.nombreSeccion }}</strong>
+              </mat-cell>
+            </ng-container>
+
+            <ng-container matColumnDef="responsable">
+              <mat-header-cell *matHeaderCellDef>Responsable</mat-header-cell>
+              <mat-cell *matCellDef="let s">{{ s.responsable || '—' }}</mat-cell>
+            </ng-container>
+
+            <ng-container matColumnDef="workshop">
+              <mat-header-cell *matHeaderCellDef>Workshop</mat-header-cell>
+              <mat-cell *matCellDef="let s">
+                <span *ngIf="s.workshop" class="status-chip chip-default">{{ s.workshop }}</span>
+                <span *ngIf="!s.workshop" class="text-muted">—</span>
+              </mat-cell>
+            </ng-container>
+
+            <ng-container matColumnDef="capacidad">
+              <mat-header-cell *matHeaderCellDef>Capacidad</mat-header-cell>
+              <mat-cell *matCellDef="let s">
+                <span *ngIf="s.capacidadMaxima" class="num-badge">
+                  {{ s.capacidadMaxima }} <mat-icon class="cap-icon">person</mat-icon>
+                </span>
+                <span *ngIf="!s.capacidadMaxima" class="text-muted">—</span>
+              </mat-cell>
+            </ng-container>
+
+            <ng-container matColumnDef="estado">
+              <mat-header-cell *matHeaderCellDef>Estado</mat-header-cell>
+              <mat-cell *matCellDef="let s">
+                <span class="status-chip"
+                      [ngClass]="s.activo ? 'chip-active' : 'chip-inactive'">
+                  {{ s.activo ? 'Activa' : 'Inactiva' }}
+                </span>
+              </mat-cell>
+            </ng-container>
+
+            <ng-container matColumnDef="acciones">
+              <mat-header-cell *matHeaderCellDef>Acciones</mat-header-cell>
+              <mat-cell *matCellDef="let s">
+                <button mat-icon-button color="primary"
+                        (click)="abrirEditarSeccion(s)"
+                        matTooltip="Editar sección">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button color="warn"
+                        (click)="eliminarSeccion(s.id!)"
+                        matTooltip="Eliminar sección">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </mat-cell>
+            </ng-container>
+
+            <mat-header-row *matHeaderRowDef="seccionColumns"></mat-header-row>
+            <mat-row *matRowDef="let row; columns: seccionColumns;"></mat-row>
+          </mat-table>
+        </div>
+
+        <!-- Sin secciones -->
+        <div *ngIf="getSecciones(g.id!).length === 0 && showSeccionFormForGerencia !== g.id"
+             class="no-secciones">
+          <mat-icon>layers_clear</mat-icon>
+          <span>Sin secciones registradas — use "Nueva Sección / Taller" para agregar</span>
+        </div>
+
+      </div>
+    </mat-expansion-panel>
+
+  </mat-accordion>
+
+  <!-- Sin gerencias -->
+  <div *ngIf="!loading && gerencias.length === 0" class="no-data-row">
+    <mat-icon class="no-data-icon">account_tree</mat-icon>
+    <p>No hay gerencias registradas. Cree la primera con el botón "Nueva Gerencia".</p>
+  </div>
+
+</div>

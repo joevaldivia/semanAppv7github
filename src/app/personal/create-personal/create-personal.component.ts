@@ -1,80 +1,152 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common'; // <-- AGREGAR ESTO
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+
 import { Personal } from '../personal';
 import { PersonalService } from '../personal.service';
-import { FormGroup, FormControl,FormsModule } from '@angular/forms';
-import { RouterOutlet } from '@angular/router';
-import { RouterLink } from '@angular/router';
-import { Workshop } from '../../models/workshop';
-import { WorkshopService } from '../../services/workshop.service';
+import { GerenciaSemansac } from '../../models/gerencia-semansac';
+import { GerenciaSemansacService } from '../../services/gerencia-semansac.service';
+import { SeccionGerencia } from '../../models/seccion-gerencia';
+import { SeccionGerenciaService } from '../../services/seccion-gerencia.service';
 
 @Component({
   selector: 'app-create-personal',
   standalone: true,
-  imports: [FormsModule, CommonModule],
+  imports: [
+    CommonModule, FormsModule, RouterModule,
+    MatCardModule, MatFormFieldModule, MatInputModule,
+    MatButtonModule, MatIconModule, MatSelectModule,
+    MatDividerModule, MatProgressSpinnerModule,
+  ],
   templateUrl: './create-personal.component.html',
   styleUrl: './create-personal.component.css'
 })
-export class CreatePersonalComponent {
-  personal: Personal = new Personal();
-  submitted = false;
-  workshops: Workshop[] = []; // Array para almacenar los workshops
-  loading = false; // nuevo: para mostrar un spinner o deshabilitar el botón
-  errorMessage = ''; // nuevo: para mostrar errores
-  constructor(private personalService: PersonalService,
-              private workshopService: WorkshopService ) { }
-
-  ngOnInit() {
-    this.loadWorkshops();
-  }
-
-  newPersonal(): void {
-    this.submitted = false;
-    this.personal = new Personal();
-      this.errorMessage = '';
-  }
-
-  save() {
-    this.loading = true;
-    this.errorMessage = '';
-    this.personalService.createPersonal(this.personal)
-    //  .subscribe(data => console.log(data), error => console.log(error));
-    //this.personal = new Personal();
-    // 02-12-2025 Prueba de nuevo codigo
-     .subscribe({
-        next: (data) => {
-          console.log(data);
-          this.loading = false;
-          this.submitted = true; // solo después de éxito
-          // Opcional: redirigir a la lista después de un tiempo
-          // setTimeout(() => this.router.navigate(['/personal']), 2000);
-        },
-        error: (error) => {
-          console.log(error);
-          this.loading = false;
-          this.errorMessage = 'Error al guardar el personal. Por favor, intente nuevamente.';
-          // Si quieres más detalles: this.errorMessage = error.message;
-        }
-      });
-  }
-
-  onSubmit() {
-    this.submitted = true;
-    this.save();
-  }
-
-  loadWorkshops(): void {
-  this.workshopService.getWorkshops().subscribe({
-    next: (data) => {
-      console.log('Datos recibidos de workshops:', data);
-      console.log('Primer elemento:', data[0]);
-      console.log('Propiedades del primer elemento:', Object.keys(data[0]));
-      
-      this.workshops = data;
-    },
-    error: (error) => {
-      console.error('Error:', error);
-    }
+export class CreatePersonalComponent implements OnInit {
+  personal: Personal = Object.assign(new Personal(), {
+    fecha_nacimiento: '1950-01-01',
+    fecha_ingreso:    '2000-01-01'
   });
-}
+  gerencias:       GerenciaSemansac[] = [];
+  workshopOptions: string[]           = [];
+  secciones:       SeccionGerencia[]  = [];
+  saving          = false;
+
+  readonly cargoEasaOpciones = [
+    'Safety Manager',
+    'Safety Supervisor',
+    'Psychologist',
+    'SMS Analyst',
+    'Occupational Doctor',
+  ];
+  errorMessage    = '';
+  prefillBanner   = '';
+
+  constructor(
+    private personalService: PersonalService,
+    private gerenciaService: GerenciaSemansacService,
+    private seccionService: SeccionGerenciaService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
+
+  ngOnInit(): void {
+    const qp = this.route.snapshot.queryParamMap;
+    const gerenciaParam = qp.get('gerencia');
+    const workshopParam = qp.get('workshop');
+
+    // Pre-llenar workshop directamente (no depende de carga asíncrona)
+    if (workshopParam) {
+      this.personal.workshop = workshopParam;
+    }
+
+    // Cargar gerencias y luego pre-llenar si viene del filtro
+    this.gerenciaService.getAll().subscribe({
+      next: gerencias => {
+        this.gerencias = gerencias.filter(g => g.activo !== false);
+
+        if (gerenciaParam) {
+          this.personal.gerencia = gerenciaParam;
+          this.onGerenciaChange(); // carga secciones para la gerencia pre-llenada
+        }
+
+        if (gerenciaParam || workshopParam) {
+          const partes: string[] = [];
+          if (gerenciaParam) partes.push(`Gerencia: ${gerenciaParam}`);
+          if (workshopParam) partes.push(`Workshop: ${workshopParam}`);
+          this.prefillBanner = 'Campos pre-llenados desde el filtro activo — ' + partes.join(' · ');
+        }
+      },
+      error: err => {
+        this.errorMessage = 'No se pudo cargar la lista de gerencias.';
+        console.error(err);
+      }
+    });
+
+    // Cargar workshops únicos desde secciones_gerencia
+    this.seccionService.getAll().subscribe({
+      next: (secciones: SeccionGerencia[]) => {
+        this.workshopOptions = [
+          ...new Set(
+            secciones
+              .map(s => s.workshop)
+              .filter((w): w is string => !!w && w.trim() !== '')
+          )
+        ].sort();
+      },
+      error: (err: any) => console.error('Error workshops:', err)
+    });
+  }
+
+  get workshopEnabled(): boolean {
+    return (this.personal.gerencia || '').toLowerCase().includes('componentes');
+  }
+
+  onGerenciaChange(): void {
+    this.personal.cargo  = '';
+    this.secciones = [];
+    // Limpiar workshop si la gerencia seleccionada no es Componentes
+    if (!this.workshopEnabled) {
+      this.personal.workshop = '';
+    }
+    const gerencia = this.gerencias.find(g => g.nombreGerencia === this.personal.gerencia);
+    if (gerencia?.id) {
+      this.seccionService.getByGerenciaId(gerencia.id).subscribe({
+        next: secciones => {
+          this.secciones = secciones.filter(s => s.activo !== false);
+        },
+        error: err => console.error('Error secciones:', err)
+      });
+    }
+  }
+
+  onSubmit(): void {
+    if (!this.personal.nombre?.trim() || !this.personal.apellido?.trim()) {
+      this.errorMessage = 'Nombre y Apellido son obligatorios.'; return;
+    }
+    if (!this.personal.dni?.trim()) {
+      this.errorMessage = 'El DNI es obligatorio.'; return;
+    }
+    this.saving = true;
+    this.errorMessage = '';
+    this.personalService.createPersonal(this.personal).subscribe({
+      next: () => {
+        this.saving = false;
+        this.router.navigate(['/personal']);
+      },
+      error: (err) => {
+        this.errorMessage = 'Error al guardar: ' + (err?.error?.message || err?.message || 'revise el backend');
+        this.saving = false;
+      }
+    });
+  }
 }

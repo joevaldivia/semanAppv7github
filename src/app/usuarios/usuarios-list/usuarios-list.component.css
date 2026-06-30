@@ -1,0 +1,224 @@
+/* ── Variables ──────────────────────────────────────────────── */
+:host {
+  --brand:    #1565C0;
+  --brand-lt: #1E88E5;
+}
+
+/* ── Contenedor ─────────────────────────────────────────────── */
+.page-container {
+  padding: 16px 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Encabezado ─────────────────────────────────────────────── */
+.header-card { border-left: 5px solid var(--brand); }
+.header-row  { display: flex; align-items: center; justify-content: space-between; }
+.header-info { display: flex; align-items: center; gap: 16px; }
+.header-icon-wrap {
+  background: var(--brand);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.header-icon  { color: #fff; font-size: 32px; width: 32px; height: 32px; }
+.header-title { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--brand); }
+.header-sub   { margin: 2px 0 0; color: #666; font-size: 0.85rem; }
+
+/* ── Banner error ───────────────────────────────────────────── */
+.error-banner {
+  display: flex; align-items: center; gap: 8px;
+  background: #ffebee; border-left: 4px solid #c62828;
+  padding: 10px 16px; border-radius: 6px; color: #c62828;
+}
+.error-banner button { margin-left: auto; }
+
+/* ── Formulario ─────────────────────────────────────────────── */
+.form-card    { border-left: 5px solid var(--brand-lt); }
+.form-header  { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.form-icon    { color: var(--brand); font-size: 26px; }
+.form-title   { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.form-divider { margin: 12px 0; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 16px;
+  align-items: start;
+}
+
+.full-width  { width: 100%; }
+.btn-spinner { display: inline-block; margin-right: 6px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px; }
+
+.activo-field {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fafafa;
+}
+.activo-label { font-size: 0.75rem; color: rgba(0,0,0,0.54); }
+
+/* ── Selector de Personal ───────────────────────────────────── */
+.personal-selector-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #e8f0fe;
+  border: 1px solid #c5d8fb;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 4px;
+}
+.personal-sel-icon {
+  color: var(--brand);
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.personal-sel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.personal-sel-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brand);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.personal-sel-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #aac4f5;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #212121;
+  outline: none;
+}
+.personal-sel-select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(21,101,192,0.15);
+}
+.personal-sel-hint {
+  font-size: 0.75rem;
+  color: #5c7fbf;
+}
+
+/* Campos auto-completados desde Personal */
+:host ::ng-deep .auto-filled .mat-mdc-text-field-wrapper {
+  background: #f0f7ff !important;
+}
+:host ::ng-deep .auto-filled .mdc-text-field--outlined:not(.mdc-text-field--disabled)
+    .mdc-notched-outline__leading,
+:host ::ng-deep .auto-filled .mdc-text-field--outlined:not(.mdc-text-field--disabled)
+    .mdc-notched-outline__notch,
+:host ::ng-deep .auto-filled .mdc-text-field--outlined:not(.mdc-text-field--disabled)
+    .mdc-notched-outline__trailing {
+  border-color: #90b8f0 !important;
+}
+
+/* ── Filtros ─────────────────────────────────────────────────── */
+.filter-card  { padding: 0; }
+.filter-row   { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.filter-icon  { color: #666; }
+.filter-label { font-weight: 600; color: #555; margin-right: 4px; }
+.filter-field  { min-width: 155px; max-width: 195px; }
+.filter-search { min-width: 220px; max-width: 280px; }
+.filter-depto  { min-width: 260px; max-width: 400px; }
+.result-count  { font-size: 0.8rem; color: #888; margin-left: 4px; }
+
+:host ::ng-deep .filter-depto .mat-mdc-text-field-wrapper {
+  background: #f0f0f0 !important;
+}
+:host ::ng-deep .filter-depto select {
+  background: #f0f0f0;
+  white-space: normal;
+}
+
+/* ── Loading ─────────────────────────────────────────────────── */
+.loading-wrap {
+  display: flex; flex-direction: column;
+  align-items: center; padding: 40px;
+  color: #888; gap: 12px;
+}
+
+/* ── Tabla ──────────────────────────────────────────────────── */
+.table-card    { overflow: hidden; }
+.table-content { padding: 0 !important; overflow-x: auto; }
+.usuarios-table { width: 100%; }
+
+:host ::ng-deep .usuarios-table .mat-mdc-header-row {
+  background: #f5f5f5 !important;
+  background-image: none !important;
+}
+:host ::ng-deep .usuarios-table .mat-mdc-header-cell {
+  color: rgba(0,0,0,0.87) !important;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.col-actions { width: 100px; text-align: center !important; }
+
+.usuario-row { transition: background 0.15s; }
+.usuario-row:hover { background: #f5f9ff; }
+
+/* Células */
+.username-cell {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.9rem;
+}
+.row-icon   { color: var(--brand); font-size: 20px; }
+.email-cell { display: flex; align-items: center; gap: 4px; color: #555; font-size: 0.85rem; }
+.small-icon { font-size: 15px; width: 15px; height: 15px; vertical-align: middle; }
+.depto-text { font-size: 0.8rem; color: #555; }
+
+/* Chips rol */
+.rol-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 14px;
+  font-size: 0.78rem; font-weight: 600;
+}
+.chip-admin      { background: #e8eaf6; color: #283593; }
+.chip-supervisor { background: #f3e5f5; color: #6a1b9a; }
+.chip-gerente    { background: #e8f5e9; color: #1b5e20; }
+.chip-user       { background: #e3f2fd; color: #1565C0; }
+.chip-invitado   { background: #f5f5f5; color: #757575; }
+
+/* Chips estado */
+.estado-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 14px;
+  font-size: 0.78rem; font-weight: 600;
+}
+.chip-activo   { background: #e8f5e9; color: #2e7d32; }
+.chip-inactivo { background: #ffebee; color: #c62828; }
+.chip-icon     { font-size: 14px; width: 14px; height: 14px; }
+
+/* Estado vacío */
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; padding: 60px 20px;
+  color: #aaa; gap: 12px;
+}
+.empty-icon { font-size: 56px; width: 56px; height: 56px; color: #ddd; }
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .form-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .form-grid    { grid-template-columns: 1fr; }
+  .header-row   { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .filter-row   { flex-direction: column; align-items: stretch; }
+  .filter-field, .filter-search { max-width: 100%; }
+}

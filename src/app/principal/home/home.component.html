@@ -19,9 +19,138 @@
     </div>
   </div>
 
-  <!-- ── Acceso rápido ─────────────────────────────────────── -->
+  <!-- ════════════════════════════════════════════════════════
+       DASHBOARD FRI — solo admin
+       ════════════════════════════════════════════════════════ -->
+  <div class="dashboard-section" *ngIf="rol === 'admin' || rol === 'gerente'">
+
+    <!-- Loading -->
+    <div class="dash-loading" *ngIf="dashboardLoading">
+      <mat-spinner diameter="28"></mat-spinner>
+      <span>Calculando estado del equipo…</span>
+    </div>
+
+    <ng-container *ngIf="!dashboardLoading">
+
+      <!-- Título -->
+      <h2 class="section-title dash-title">
+        <mat-icon>monitor_heart</mat-icon>
+        Estado del Equipo — {{ mesActualLabel }}
+      </h2>
+
+      <!-- ── KPI Cards ──────────────────────────────────────── -->
+      <div class="kpi-grid">
+
+        <div class="kpi-card kpi-neutral">
+          <div class="kpi-icon-wrap"><mat-icon>groups</mat-icon></div>
+          <div class="kpi-body">
+            <span class="kpi-number">{{ totalActivos }}</span>
+            <span class="kpi-label">Personal Activo</span>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-ok">
+          <div class="kpi-icon-wrap"><mat-icon>check_circle</mat-icon></div>
+          <div class="kpi-body">
+            <span class="kpi-number">{{ countNormal }}</span>
+            <span class="kpi-label">Normal <span class="kpi-sub">FRI ≤ 1.00</span></span>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-warn" [class.kpi-dim]="countPrecaucion + countAlerta === 0">
+          <div class="kpi-icon-wrap"><mat-icon>warning_amber</mat-icon></div>
+          <div class="kpi-body">
+            <span class="kpi-number">{{ countPrecaucion + countAlerta }}</span>
+            <span class="kpi-label">Precaución / Alerta
+              <span class="kpi-sub" *ngIf="countPrecaucion + countAlerta > 0">
+                {{ countPrecaucion }}P · {{ countAlerta }}A
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-critical" [class.kpi-dim]="countCritico === 0">
+          <div class="kpi-icon-wrap"><mat-icon>error</mat-icon></div>
+          <div class="kpi-body">
+            <span class="kpi-number">{{ countCritico }}</span>
+            <span class="kpi-label">Crítico <span class="kpi-sub">FRI > 1.25</span></span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── Barra de ocupación global ─────────────────────── -->
+      <div class="ocu-row">
+        <span class="ocu-etiqueta">
+          <mat-icon>bar_chart</mat-icon> Ocupación global del mes
+        </span>
+        <div class="ocu-track">
+          <div class="ocu-fill" [ngClass]="getPctClass(pctOcupacionGlobal)"
+               [style.width.%]="pctOcupacionGlobal"
+               [matTooltip]="pctOcupacionGlobal.toFixed(1) + '%'"></div>
+        </div>
+        <span class="ocu-dato">
+          {{ horasGlobalesMes | number:'1.0-0' }} / {{ horasDisponiblesGlobal | number:'1.0-0' }} h
+          &nbsp;·&nbsp; <strong>{{ pctOcupacionGlobal | number:'1.0-0' }}%</strong>
+        </span>
+      </div>
+
+      <!-- ── Alertas activas ────────────────────────────────── -->
+      <div class="alertas-panel" *ngIf="alertasActivas.length > 0">
+        <div class="alertas-header">
+          <mat-icon class="alertas-icon">notifications_active</mat-icon>
+          <span class="alertas-titulo">
+            Alertas activas —
+            {{ alertasActivas.length }} técnico{{ alertasActivas.length > 1 ? 's' : '' }}
+            fuera del límite Normal
+          </span>
+          <a routerLink="/manhourscontrol" class="ver-reporte-btn">
+            <mat-icon>open_in_new</mat-icon> Ver reporte completo
+          </a>
+        </div>
+
+        <div class="alertas-table-wrap">
+          <table class="alertas-table">
+            <thead>
+              <tr>
+                <th>Técnico</th>
+                <th>Taller / Cargo</th>
+                <th>Gerencia</th>
+                <th>H. Mes</th>
+                <th>FRI</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of alertasActivas" [ngClass]="'row-' + getFriBadgeClass(a.estado)">
+                <td class="td-nombre">{{ a.apellido }}, {{ a.nombre }}</td>
+                <td>{{ a.taller }}</td>
+                <td class="td-ger">{{ a.gerencia }}</td>
+                <td class="td-num">{{ a.horasMes | number:'1.1-1' }} h</td>
+                <td class="td-num td-fri">{{ a.fri | number:'1.2-2' }}</td>
+                <td>
+                  <span class="fri-badge" [ngClass]="getFriBadgeClass(a.estado)">
+                    {{ a.estado }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sin alertas -->
+      <div class="sin-alertas" *ngIf="alertasActivas.length === 0 && totalActivos > 0">
+        <mat-icon>verified</mat-icon>
+        <span>Todo el equipo dentro de los límites EASA Part-145 este mes</span>
+      </div>
+
+    </ng-container>
+  </div>
+
+  <!-- ── Módulos ──────────────────────────────────────────── -->
   <h2 class="section-title">
-    <mat-icon>flash_on</mat-icon> Acceso Rápido
+    <mat-icon>build_circle</mat-icon> Módulos
   </h2>
 
   <div class="cards-grid">
@@ -52,11 +181,11 @@
       </mat-card-actions>
     </mat-card>
 
-    <mat-card class="action-card mat-elevation-z2" routerLink="/bancotareas">
+    <mat-card class="action-card mat-elevation-z2" routerLink="/trabajosmro" *ngIf="rol === 'admin'">
       <mat-card-content>
-        <div class="card-icon green"><mat-icon>assignment</mat-icon></div>
-        <h3 class="card-title">Banco de Tareas</h3>
-        <p class="card-desc">Consulta el catálogo completo de tareas disponibles</p>
+        <div class="card-icon crimson"><mat-icon>flight_takeoff</mat-icon></div>
+        <h3 class="card-title">Trabajos MRO</h3>
+        <p class="card-desc">Gestiona trabajos recurrentes aeronáuticos y sus tareas por aeronave</p>
       </mat-card-content>
       <mat-card-actions>
         <button mat-button color="primary">
@@ -65,7 +194,7 @@
       </mat-card-actions>
     </mat-card>
 
-    <mat-card class="action-card mat-elevation-z2" routerLink="/resumenhorashombre">
+    <mat-card class="action-card mat-elevation-z2" routerLink="/resumenhorashombre" *ngIf="rol === 'admin'">
       <mat-card-content>
         <div class="card-icon orange"><mat-icon>bar_chart</mat-icon></div>
         <h3 class="card-title">Resumen de Horas</h3>
@@ -78,7 +207,33 @@
       </mat-card-actions>
     </mat-card>
 
-    <mat-card class="action-card mat-elevation-z2" routerLink="/reportehorashombre">
+    <mat-card class="action-card mat-elevation-z2" routerLink="/manhourscontrol" *ngIf="rol === 'admin' || rol === 'gerente'">
+      <mat-card-content>
+        <div class="card-icon navy"><mat-icon>flight_takeoff</mat-icon></div>
+        <h3 class="card-title">Man Hours Control</h3>
+        <p class="card-desc">SMN FORM 372 · Indicadores de fatiga EASA Part-145 por técnico</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/resumengerencia">
+      <mat-card-content>
+        <div class="card-icon teal"><mat-icon>analytics</mat-icon></div>
+        <h3 class="card-title">Control HH Gerencias</h3>
+        <p class="card-desc">Resumen de ocupación y horas por gerencia y unidad de trabajo</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="primary">
+          Ir al módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="action-card mat-elevation-z2" routerLink="/reportehorashombre" *ngIf="rol === 'admin'">
       <mat-card-content>
         <div class="card-icon purple"><mat-icon>monitor_heart</mat-icon></div>
         <h3 class="card-title">Reporte Detallado HH</h3>
@@ -91,6 +246,97 @@
       </mat-card-actions>
     </mat-card>
 
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════
+       TRABAJOS EN CURSO — solo usuarios no-admin
+       ════════════════════════════════════════════════════════ -->
+  <div class="pendientes-section" *ngIf="rol !== 'admin' && rol !== 'gerente'">
+
+    <h2 class="section-title">
+      <mat-icon>pending_actions</mat-icon>
+      Mis Trabajos en Curso
+      <span class="pend-count-badge" *ngIf="trabajosPendientes.length > 0">
+        {{ trabajosPendientes.length }}
+      </span>
+    </h2>
+
+    <!-- Loading -->
+    <div class="pend-loading" *ngIf="pendientesLoading">
+      <mat-spinner diameter="24"></mat-spinner>
+      <span>Calculando trabajos pendientes…</span>
+    </div>
+
+    <ng-container *ngIf="!pendientesLoading">
+
+      <!-- Sin pendientes -->
+      <div class="pend-empty" *ngIf="trabajosPendientes.length === 0">
+        <mat-icon>task_alt</mat-icon>
+        <span>No tienes trabajos con horas pendientes — ¡todo al día!</span>
+      </div>
+
+      <!-- Tabla de pendientes -->
+      <mat-card class="pend-card mat-elevation-z2" *ngIf="trabajosPendientes.length > 0">
+        <mat-card-content class="pend-card-content">
+          <table class="pend-table">
+            <thead>
+              <tr>
+                <th>Work Order</th>
+                <th>Descripción</th>
+                <th>Taller / Unidad</th>
+                <th>Avance</th>
+                <th>Pendiente</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of trabajosPendientes">
+
+                <td>
+                  <span class="pend-wo-chip">{{ t.codigoTarea }}</span>
+                </td>
+
+                <td class="pend-desc">{{ t.descTrabajo || '—' }}</td>
+
+                <td>
+                  <span class="pend-ws-chip" *ngIf="t.workshop">{{ t.workshop }}</span>
+                  <span class="text-muted" *ngIf="!t.workshop">—</span>
+                </td>
+
+                <td class="pend-avance-cell">
+                  <div class="pend-bar-wrap">
+                    <div class="pend-bar-fill" [ngClass]="getPendienteBarClass(t.pctAvance)"
+                         [style.width.%]="t.pctAvance"></div>
+                  </div>
+                  <span class="pend-pct">
+                    {{ t.hAcumuladas | number:'1.1-1' }} / {{ t.hProgramadas | number:'1.1-1' }} h
+                    &nbsp;({{ t.pctAvance }}%)
+                  </span>
+                </td>
+
+                <td>
+                  <span class="pend-horas-badge">
+                    <mat-icon>schedule</mat-icon>
+                    {{ t.hPendientes | number:'1.1-1' }} h
+                  </span>
+                </td>
+
+                <td>
+                  <button mat-raised-button color="primary" class="btn-continuar"
+                          [routerLink]="['/addhorashombre']"
+                          [queryParams]="{wo: t.codigoTarea, desc: t.descTrabajo,
+                                          hProg: t.hPendientes, continuar: 'true'}">
+                    <mat-icon>play_arrow</mat-icon> Continuar
+                  </button>
+                </td>
+
+              </tr>
+            </tbody>
+          </table>
+        </mat-card-content>
+      </mat-card>
+
+    </ng-container>
   </div>
 
   <!-- ── Información del sistema ───────────────────────────── -->
@@ -137,6 +383,44 @@
       <mat-card-content>
         <p>Genera reportes detallados de horas hombre por tarea, técnico y período.</p>
       </mat-card-content>
+    </mat-card>
+
+    <mat-card class="info-card info-card-link mat-elevation-z1"
+              routerLink="/sms-workload">
+      <mat-card-header>
+        <div mat-card-avatar class="info-avatar navy-bg">
+          <mat-icon>flight_takeoff</mat-icon>
+        </div>
+        <mat-card-title>SMS Workload</mat-card-title>
+        <mat-card-subtitle>Resumen de carga de trabajo EASA</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Consolidado mensual y trimestral de horas por gerencia. Cumplimiento EASA Part-145.</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button style="color:#1e3a5f">
+          Abrir módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="info-card info-card-link mat-elevation-z1"
+              routerLink="/migracion" *ngIf="rol === 'admin'">
+      <mat-card-header>
+        <div mat-card-avatar class="info-avatar crimson-bg">
+          <mat-icon>upload_file</mat-icon>
+        </div>
+        <mat-card-title>Migración CSV</mat-card-title>
+        <mat-card-subtitle>Solo administrador</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Importa registros históricos desde Excel/CSV hacia la tabla de horas hombre.</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-button color="warn">
+          Abrir módulo <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </mat-card-actions>
     </mat-card>
 
   </div>

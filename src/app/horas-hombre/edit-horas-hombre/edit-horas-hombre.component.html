@@ -92,41 +92,89 @@
             <mat-icon>timer</mat-icon> Registro de Horas
           </h3>
           <mat-divider class="section-divider"></mat-divider>
+          <!-- Horas Programadas -->
+          <mat-form-field appearance="outline" class="hprog-field">
+            <mat-label>Horas Programadas</mat-label>
+            <input matInput type="number" name="horasProgramadas"
+                   [(ngModel)]="horashombres.horasProgramadas" readonly step="0.1" min="0">
+            <mat-icon matSuffix>schedule</mat-icon>
+            <mat-hint>Calculado automáticamente</mat-hint>
+          </mat-form-field>
+
+          <!-- ── Hora Inicio | Hora Fin | Horas Reales (misma fila) ── -->
           <div class="form-grid-3">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Horas Programadas</mat-label>
-              <input matInput type="number" name="horasProgramadas"
-                     [(ngModel)]="horashombres.horasProgramadas" readonly step="0.1" min="0">
-              <mat-icon matSuffix>schedule</mat-icon>
-              <mat-hint>Calculado automáticamente</mat-hint>
+            <mat-form-field appearance="outline" class="full-width"
+                            [class.field-bloqueado]="modoHoras === 'manual'">
+              <mat-label>Hora Inicio</mat-label>
+              <input matInput type="time" name="horaInicio"
+                     [(ngModel)]="horashombres.horaInicio"
+                     [readonly]="modoHoras === 'manual'"
+                     (ngModelChange)="onHoraInicioChange()">
+              <mat-icon matSuffix>play_circle_outline</mat-icon>
+              <mat-hint *ngIf="modoHoras === 'libre'">Opcional — con hora fin calcula las horas</mat-hint>
+              <mat-hint *ngIf="modoHoras === 'calculado'">Modifica para recalcular</mat-hint>
+              <mat-hint *ngIf="modoHoras === 'manual'" class="hint-warn">Referencia · modo manual activo</mat-hint>
             </mat-form-field>
-            <mat-form-field appearance="outline" class="full-width">
+
+            <mat-form-field appearance="outline" class="full-width"
+                            [class.field-bloqueado]="modoHoras === 'manual'">
+              <mat-label>Hora Fin</mat-label>
+              <input matInput type="time" name="horaFin"
+                     [(ngModel)]="horashombres.horaFin"
+                     [readonly]="modoHoras === 'manual'"
+                     (ngModelChange)="onHoraFinChange()">
+              <mat-icon matSuffix>stop_circle</mat-icon>
+              <mat-hint *ngIf="modoHoras === 'libre'">Opcional — con hora inicio calcula las horas</mat-hint>
+              <mat-hint *ngIf="modoHoras === 'calculado'">Modifica para recalcular</mat-hint>
+              <mat-hint *ngIf="modoHoras === 'manual'" class="hint-warn">Referencia · modo manual activo</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width"
+                            [class.field-calculado]="modoHoras === 'calculado'">
               <mat-label>Horas Reales *</mat-label>
               <input matInput type="number" name="horasReales"
-                     [(ngModel)]="horashombres.horasReales" required step="0.1" min="0"
-                     placeholder="Ej: 3.5">
+                     [(ngModel)]="horashombres.horasReales"
+                     [readonly]="modoHoras === 'calculado'"
+                     (ngModelChange)="onHorasRealesChange()"
+                     required step="0.1" min="0" placeholder="Ej: 3.5">
               <mat-icon matSuffix>timer</mat-icon>
-              <mat-hint>Puede usar decimales</mat-hint>
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Estado de la Tarea</mat-label>
-              <mat-select name="estadoTarea" [(ngModel)]="horashombres.estadoTarea">
-                <mat-option value="PENDIENTE">PENDIENTE</mat-option>
-                <mat-option value="EN PROGRESO">EN PROGRESO</mat-option>
-                <mat-option value="COMPLETADO">COMPLETADO</mat-option>
-                <mat-option value="CANCELADO">CANCELADO</mat-option>
-              </mat-select>
+              <mat-hint *ngIf="modoHoras === 'libre'">O escribe directamente sin registrar el horario</mat-hint>
+              <mat-hint *ngIf="modoHoras === 'calculado'">Calculado — borra el horario para ingresar manual</mat-hint>
+              <mat-hint *ngIf="modoHoras === 'manual'">Ingresado manualmente</mat-hint>
             </mat-form-field>
           </div>
-          <div class="form-grid-2">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Desviación de Horas</mat-label>
-              <input matInput type="number" name="desviacionHoras"
-                     [(ngModel)]="horashombres.desviacionHoras" readonly step="0.1">
-              <mat-icon matSuffix>bar_chart</mat-icon>
-              <mat-hint>Calculado automáticamente</mat-hint>
-            </mat-form-field>
+
+          <!-- Banner de orientación (sutil) -->
+          <div class="modo-horas-banner" [ngClass]="'modo-' + modoHoras">
+            <mat-icon class="modo-icon">
+              {{ modoHoras === 'calculado' ? 'auto_awesome' : modoHoras === 'manual' ? 'edit_note' : 'tips_and_updates' }}
+            </mat-icon>
+            <span>{{ mensajeModoHoras }}</span>
           </div>
+
+          <!-- Desviación calculada en tiempo real -->
+          <mat-form-field appearance="outline" class="hprog-field" [ngClass]="desvClass + '-field'">
+            <mat-label>Desviación de Horas</mat-label>
+            <input matInput type="number" name="desviacionHoras"
+                   [value]="horashombres.desviacionHoras | number:'1.2-2'"
+                   readonly>
+            <mat-icon matSuffix [ngClass]="desvClass + '-icon'">
+              {{ (horashombres.desviacionHoras ?? 0) > 0 ? 'trending_down' : (horashombres.desviacionHoras ?? 0) < 0 ? 'trending_up' : 'remove' }}
+            </mat-icon>
+            <mat-hint>H. Programadas − H. Reales · se guarda automáticamente</mat-hint>
+          </mat-form-field>
+
+          <!-- Estado Tarea (debajo) -->
+          <mat-form-field appearance="outline" class="estado-tarea-field">
+            <mat-label>Estado de la Tarea</mat-label>
+            <mat-select name="estadoTarea" [(ngModel)]="horashombres.estadoTarea">
+              <mat-option value="PENDIENTE">PENDIENTE</mat-option>
+              <mat-option value="EN PROGRESO">EN PROGRESO</mat-option>
+              <mat-option value="COMPLETADO">COMPLETADO</mat-option>
+              <mat-option value="CANCELADO">CANCELADO</mat-option>
+            </mat-select>
+            <mat-icon matSuffix>flag</mat-icon>
+          </mat-form-field>
         </div>
 
         <!-- ════ SECCIÓN 4: Fechas y Observaciones ═══════════ -->
@@ -155,6 +203,13 @@
             </textarea>
             <mat-icon matSuffix>comment</mat-icon>
           </mat-form-field>
+        </div>
+
+        <!-- ════ ERROR ═══════════════════════════════════════ -->
+        <div *ngIf="errorMessage" class="error-banner"
+             style="display:flex;align-items:center;gap:8px;background:#ffebee;border:1px solid #ef9a9a;color:#c62828;padding:10px 16px;border-radius:6px;margin:12px 0;font-size:0.88rem;">
+          <mat-icon style="font-size:1.2rem;width:20px;height:20px;">error_outline</mat-icon>
+          <span>{{ errorMessage }}</span>
         </div>
 
         <!-- ════ BOTONES ══════════════════════════════════════ -->

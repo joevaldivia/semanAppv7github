@@ -3,6 +3,90 @@
   padding: 20px 28px;
 }
 
+/* ── Horas Programadas / Desviación (ancho fijo) ─────────── */
+.hprog-field {
+  max-width: 200px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+/* ── Desviación: colores según resultado ─────────────────── */
+:host ::ng-deep .desv-positivo-field .mdc-notched-outline__leading,
+:host ::ng-deep .desv-positivo-field .mdc-notched-outline__notch,
+:host ::ng-deep .desv-positivo-field .mdc-notched-outline__trailing {
+  border-color: #2e7d32 !important;
+}
+:host ::ng-deep .desv-positivo-field .mat-mdc-text-field-wrapper {
+  background: #e8f5e9 !important;
+}
+:host ::ng-deep .desv-positivo-field input { color: #1b5e20 !important; font-weight: 700; }
+.desv-positivo-icon { color: #2e7d32 !important; }
+
+:host ::ng-deep .desv-negativo-field .mdc-notched-outline__leading,
+:host ::ng-deep .desv-negativo-field .mdc-notched-outline__notch,
+:host ::ng-deep .desv-negativo-field .mdc-notched-outline__trailing {
+  border-color: #c62828 !important;
+}
+:host ::ng-deep .desv-negativo-field .mat-mdc-text-field-wrapper {
+  background: #ffebee !important;
+}
+:host ::ng-deep .desv-negativo-field input { color: #b71c1c !important; font-weight: 700; }
+.desv-negativo-icon { color: #c62828 !important; }
+
+:host ::ng-deep .desv-neutro-field .mat-mdc-text-field-wrapper {
+  background: #f5f5f5 !important;
+}
+.desv-neutro-icon { color: #90a4ae !important; }
+
+/* ── Estado Tarea (debajo de la fila de horas) ───────────── */
+.estado-tarea-field {
+  max-width: 300px;
+  display: block;
+  margin-top: 4px;
+}
+
+/* ── Modo Horas — banner sutil ───────────────────────────── */
+.modo-horas-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-style: italic;
+  margin: 6px 0 14px;
+  transition: background 0.25s, color 0.25s;
+}
+.modo-icon {
+  font-size: 1rem;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.modo-libre    { background: #e3f2fd; color: #1565c0; }
+.modo-calculado { background: #e8f5e9; color: #2e7d32; }
+.modo-manual   { background: #fff8e1; color: #e65100; }
+
+/* ── Campo bloqueado (hora en modo manual) ───────────────── */
+.field-bloqueado .mat-mdc-text-field-wrapper {
+  background: #f5f5f5 !important;
+}
+:host ::ng-deep .field-bloqueado input[readonly] {
+  color: #9e9e9e;
+  cursor: not-allowed;
+}
+.hint-warn { color: #e65100 !important; }
+
+/* ── Campo calculado (horas reales auto) ─────────────────── */
+.field-calculado .mat-mdc-text-field-wrapper {
+  background: #f1f8e9 !important;
+}
+:host ::ng-deep .field-calculado input[readonly] {
+  color: #2e7d32;
+  font-weight: 600;
+  cursor: default;
+}
+
 /* ── Card de formulario ──────────────────────────────────── */
 .form-card {
   padding: 8px 28px 20px !important;

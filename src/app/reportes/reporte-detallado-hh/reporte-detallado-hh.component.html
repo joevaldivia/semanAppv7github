@@ -26,7 +26,8 @@
     <mat-card-content>
       <div class="filter-row">
 
-        <mat-form-field appearance="outline" class="filter-field">
+        <!-- Año — campo angosto -->
+        <mat-form-field appearance="outline" class="filter-field filter-field--xs">
           <mat-label>Año</mat-label>
           <mat-select [(ngModel)]="selectedAnio" (ngModelChange)="applyFilter()">
             <mat-option [value]="null">Todos</mat-option>
@@ -35,7 +36,8 @@
           <mat-icon matSuffix>calendar_today</mat-icon>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="filter-field">
+        <!-- Mes — campo angosto -->
+        <mat-form-field appearance="outline" class="filter-field filter-field--sm">
           <mat-label>Mes</mat-label>
           <mat-select [(ngModel)]="selectedMes" (ngModelChange)="applyFilter()">
             <mat-option [value]="null">Todos</mat-option>
@@ -44,15 +46,29 @@
           <mat-icon matSuffix>date_range</mat-icon>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="filter-field">
+        <!-- Técnico — muestra ID y Nombre, filtra por ID -->
+        <mat-form-field appearance="outline" class="filter-field filter-field--lg">
           <mat-label>Técnico</mat-label>
           <mat-select [(ngModel)]="selectedTecnico" (ngModelChange)="applyFilter()">
             <mat-option value="">Todos</mat-option>
-            <mat-option *ngFor="let t of tecnicos" [value]="t">{{ t }}</mat-option>
+            <mat-option *ngFor="let t of tecnicosConNombre" [value]="t.id">
+              {{ t.display }}
+            </mat-option>
           </mat-select>
           <mat-icon matSuffix>engineering</mat-icon>
         </mat-form-field>
 
+        <!-- Workshop / Sección -->
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Workshop / Sección</mat-label>
+          <mat-select [(ngModel)]="selectedWorkshop" (ngModelChange)="applyFilter()">
+            <mat-option value="">Todos</mat-option>
+            <mat-option *ngFor="let ws of workshops" [value]="ws">{{ ws }}</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>construction</mat-icon>
+        </mat-form-field>
+
+        <!-- Work Order -->
         <mat-form-field appearance="outline" class="filter-field">
           <mat-label>Work Order</mat-label>
           <mat-select [(ngModel)]="selectedWorkOrder" (ngModelChange)="applyFilter()">
